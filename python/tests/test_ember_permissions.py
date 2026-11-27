@@ -26,8 +26,8 @@ class EmberPermissionTests(unittest.TestCase):
             ember_permission_bit(3)
 
     def test_unknown_bits_round_trip(self):
-        self.assertEqual(ember_permission_names(4096 + 8192), ["UNMARKED_ALIASES", "BIT_13"])
-        self.assertEqual(ember_permission_mask("UNMARKED_ALIASES", "BIT_13"), 12288)
+        self.assertEqual(ember_permission_names(4096 + (1 << 40)), ["UNMARKED_ALIASES", "BIT_40"])
+        self.assertEqual(ember_permission_mask("UNMARKED_ALIASES", "BIT_40"), 4096 + (1 << 40))
         big = (1 << 60) | 1
         self.assertEqual(ember_permission_mask(ember_permission_names(big)), big)
 

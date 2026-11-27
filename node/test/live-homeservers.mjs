@@ -4,7 +4,7 @@
 // admin), passwords devpass-<name>. Changes only throwaway things (a pusher and a registration invite it removes again).
 import test from 'node:test';
 import assert from 'node:assert';
-import { Client, Homeserver, parse_invite_link } from '../dist/index.mjs';
+import { Client, Homeserver, parse_invite_link, CHANNEL_PERMISSION_NAMES, effective_channel_permissions } from '../dist/index.mjs';
 
 const NOOKARA = 'http://localhost:3100', HS_N = 'http://localhost:4101', HS_B = 'http://localhost:4102';
 const REDIRECT = 'http://localhost:5173/chat/auth/callback.html';
@@ -62,4 +62,30 @@ test('a Nookara account: social api, the nookara.cc homeserver, invites', { skip
   const b = new Homeserver(HS_B, { allowInsecure: true });
   await b.sign_in_from(nk);                          // b.test hosts only its own accounts: the remote sign-in
   assert.ok(b.account.id.startsWith('v:'));
+});
+
+test('channel permission overwrites on b.test (carol sets one for alice)', { skip }, async () => {
+  const carol = new Homeserver(HS_B, { allowInsecure: true });
+  await carol.login('carol', 'devpass-carol');
+  assert.deepEqual((await carol.permission_table()).channel, CHANNEL_PERMISSION_NAMES);
+  const { sid } = await carol.resolve('cabin@b.test');
+  const alice = new Homeserver(HS_B, { allowInsecure: true });
+  await alice.sign_in_from(new Client(await nookaraToken('alice'), { baseUrl: NOOKARA, allowInsecure: true }));
+  await alice.join(sid);
+  const me = (await alice.me()).user.id;
+  const server = await carol.server(sid);
+  const cid = server.channels.find(c => (c.type || 'text') === 'text').cid;
+  await carol.set_channel_overwrite(sid, cid, 'member', me, { deny: ['add_reactions', 'embed_links'] });
+  try {
+    const listed = await carol.channel_overwrites(sid, cid);
+    assert.deepEqual(listed.overwrites.find(o => o.type === 'member' && o.id === me).deny_names.sort(), ['add_reactions', 'embed_links']);
+    const theirs = await carol.effective_permissions(sid, cid, me);
+    assert.deepEqual(theirs, await alice.effective_permissions(sid, cid));
+    assert.ok(!theirs.names.includes('add_reactions'));
+    const local = effective_channel_permissions(server.roles, listed.overwrites, { member_id: me });
+    assert.deepEqual([local.allow, local.view], [theirs.allow, theirs.view]);
+  } finally {
+    await carol.remove_channel_overwrite(sid, cid, 'member', me);
+  }
+  assert.ok((await alice.effective_permissions(sid, cid)).names.includes('add_reactions'));
 });

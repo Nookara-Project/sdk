@@ -19,7 +19,9 @@ from .scopes import (EMBER_APP_MASK, DEFAULT_OFF, INSTANCE_SCOPES, SCOPE_LABELS,
                      scope_mask, scope_names)
 from .ember_permissions import (EMBER_ALL_PERMISSIONS, EMBER_CHANNEL_PERMISSIONS, EMBER_EVERYONE_DEFAULT, EMBER_PERMISSION_LABELS,
                                 EMBER_PERMISSIONS, ember_permission_bit, ember_permission_mask, ember_permission_names,
-                                has_ember_permission)
+                                has_ember_permission, EMBER_MEMBER_DEFAULT, CHANNEL_PERMISSION_NAMES, ROLE_PERMISSION_NAMES,
+                                channel_permission_names, role_permission_names, permission_bits, base_permissions,
+                                channel_permissions, can_view_channel, effective_channel_permissions)
 from .mentions import (channel_mention, mention, mentions_user, message_link, parse_mentions, parse_message_link,
                        plain_text, role_mention)
 from .signing import Signer, verify_message
@@ -34,6 +36,9 @@ __all__ = ["EncryptedDMs", "KeyChanged", "APIError", "ScopeError", "Client", "Tr
            "DMRefused", "DM_REFUSALS", "dm_channel_id", "dm_user_id", "is_dm_event",
            "EMBER_PERMISSIONS", "EMBER_PERMISSION_LABELS", "EMBER_ALL_PERMISSIONS", "EMBER_CHANNEL_PERMISSIONS", "EMBER_EVERYONE_DEFAULT",
            "ember_permission_bit", "ember_permission_mask", "ember_permission_names", "has_ember_permission",
+           "EMBER_MEMBER_DEFAULT", "CHANNEL_PERMISSION_NAMES", "ROLE_PERMISSION_NAMES", "channel_permission_names",
+           "role_permission_names", "permission_bits", "base_permissions", "channel_permissions", "can_view_channel",
+           "effective_channel_permissions",
            "mention", "channel_mention", "role_mention", "parse_mentions", "mentions_user", "plain_text",
            "message_link", "parse_message_link",
            "Homeserver", "HomeserverLogin", "SocialAPI", "discover_homeserver", "parse_address", "format_address",

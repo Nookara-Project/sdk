@@ -3705,5 +3705,219 @@
       }
     ],
     "group": "Bots"
+  },
+  {
+    "operationId": "get_api_v1_servers_by_sid_channels_by_cid_overwrites",
+    "method": "GET",
+    "path": "/api/v1/servers/:sid/channels/:cid/overwrites",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "sid",
+        "optional": false
+      },
+      {
+        "name": "cid",
+        "optional": false
+      }
+    ],
+    "group": "Channel permission overwrites"
+  },
+  {
+    "operationId": "put_api_v1_servers_by_sid_channels_by_cid_overwrites",
+    "method": "PUT",
+    "path": "/api/v1/servers/:sid/channels/:cid/overwrites",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "sid",
+        "optional": false
+      },
+      {
+        "name": "cid",
+        "optional": false
+      }
+    ],
+    "group": "Channel permission overwrites"
+  },
+  {
+    "operationId": "post_api_v1_servers_by_sid_channels_by_cid_overwrites_sync",
+    "method": "POST",
+    "path": "/api/v1/servers/:sid/channels/:cid/overwrites/sync",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "sid",
+        "optional": false
+      },
+      {
+        "name": "cid",
+        "optional": false
+      }
+    ],
+    "group": "Channel permission overwrites"
+  },
+  {
+    "operationId": "put_api_v1_servers_by_sid_channels_by_cid_overwrites_by_type_by_id",
+    "method": "PUT",
+    "path": "/api/v1/servers/:sid/channels/:cid/overwrites/:type/:id",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "sid",
+        "optional": false
+      },
+      {
+        "name": "cid",
+        "optional": false
+      },
+      {
+        "name": "type",
+        "optional": false
+      },
+      {
+        "name": "id",
+        "optional": false
+      }
+    ],
+    "group": "Channel permission overwrites"
+  },
+  {
+    "operationId": "delete_api_v1_servers_by_sid_channels_by_cid_overwrites_by_type_by_id",
+    "method": "DELETE",
+    "path": "/api/v1/servers/:sid/channels/:cid/overwrites/:type/:id",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "sid",
+        "optional": false
+      },
+      {
+        "name": "cid",
+        "optional": false
+      },
+      {
+        "name": "type",
+        "optional": false
+      },
+      {
+        "name": "id",
+        "optional": false
+      }
+    ],
+    "group": "Channel permission overwrites"
+  },
+  {
+    "operationId": "get_api_v1_servers_by_sid_channels_by_cid_permissions_by_principal",
+    "method": "GET",
+    "path": "/api/v1/servers/:sid/channels/:cid/permissions/:principal",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "sid",
+        "optional": false
+      },
+      {
+        "name": "cid",
+        "optional": false
+      },
+      {
+        "name": "principal",
+        "optional": false
+      }
+    ],
+    "group": "Channel permission overwrites"
+  },
+  {
+    "operationId": "get_api_v1_permissions",
+    "method": "GET",
+    "path": "/api/v1/permissions",
+    "auth": "none",
+    "params": [],
+    "group": "Channel permission overwrites"
+  },
+  {
+    "operationId": "get_api_v1_servers_by_sid_categories_by_name_overwrites",
+    "method": "GET",
+    "path": "/api/v1/servers/:sid/categories/:name/overwrites",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "sid",
+        "optional": false
+      },
+      {
+        "name": "name",
+        "optional": false
+      }
+    ],
+    "group": "Channel permission overwrites"
+  },
+  {
+    "operationId": "put_api_v1_servers_by_sid_categories_by_name_overwrites",
+    "method": "PUT",
+    "path": "/api/v1/servers/:sid/categories/:name/overwrites",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "sid",
+        "optional": false
+      },
+      {
+        "name": "name",
+        "optional": false
+      }
+    ],
+    "group": "Channel permission overwrites"
+  },
+  {
+    "operationId": "put_api_v1_servers_by_sid_categories_by_name_overwrites_by_type_by_id",
+    "method": "PUT",
+    "path": "/api/v1/servers/:sid/categories/:name/overwrites/:type/:id",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "sid",
+        "optional": false
+      },
+      {
+        "name": "name",
+        "optional": false
+      },
+      {
+        "name": "type",
+        "optional": false
+      },
+      {
+        "name": "id",
+        "optional": false
+      }
+    ],
+    "group": "Channel permission overwrites"
+  },
+  {
+    "operationId": "delete_api_v1_servers_by_sid_categories_by_name_overwrites_by_type_by_id",
+    "method": "DELETE",
+    "path": "/api/v1/servers/:sid/categories/:name/overwrites/:type/:id",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "sid",
+        "optional": false
+      },
+      {
+        "name": "name",
+        "optional": false
+      },
+      {
+        "name": "type",
+        "optional": false
+      },
+      {
+        "name": "id",
+        "optional": false
+      }
+    ],
+    "group": "Channel permission overwrites"
   }
 ]

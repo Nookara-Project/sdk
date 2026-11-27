@@ -1240,3 +1240,47 @@ class InstanceEndpoints:
     def patch_bot_v1_guilds_by_gid_members_by_uid(self, *, gid, uid, query=None, json=None, data=None, files=None, raw=False):
         """PATCH /bot/v1/guilds/:gid/members/:uid."""
         return self.call('patch_bot_v1_guilds_by_gid_members_by_uid', gid=gid, uid=uid, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v1_servers_by_sid_channels_by_cid_overwrites(self, *, sid, cid, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v1/servers/:sid/channels/:cid/overwrites."""
+        return self.call('get_api_v1_servers_by_sid_channels_by_cid_overwrites', sid=sid, cid=cid, query=query, json=json, data=data, files=files, raw=raw)
+
+    def put_api_v1_servers_by_sid_channels_by_cid_overwrites(self, *, sid, cid, query=None, json=None, data=None, files=None, raw=False):
+        """PUT /api/v1/servers/:sid/channels/:cid/overwrites."""
+        return self.call('put_api_v1_servers_by_sid_channels_by_cid_overwrites', sid=sid, cid=cid, query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v1_servers_by_sid_channels_by_cid_overwrites_sync(self, *, sid, cid, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v1/servers/:sid/channels/:cid/overwrites/sync."""
+        return self.call('post_api_v1_servers_by_sid_channels_by_cid_overwrites_sync', sid=sid, cid=cid, query=query, json=json, data=data, files=files, raw=raw)
+
+    def put_api_v1_servers_by_sid_channels_by_cid_overwrites_by_type_by_id(self, *, sid, cid, type, id, query=None, json=None, data=None, files=None, raw=False):
+        """PUT /api/v1/servers/:sid/channels/:cid/overwrites/:type/:id."""
+        return self.call('put_api_v1_servers_by_sid_channels_by_cid_overwrites_by_type_by_id', sid=sid, cid=cid, type=type, id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def delete_api_v1_servers_by_sid_channels_by_cid_overwrites_by_type_by_id(self, *, sid, cid, type, id, query=None, json=None, data=None, files=None, raw=False):
+        """DELETE /api/v1/servers/:sid/channels/:cid/overwrites/:type/:id."""
+        return self.call('delete_api_v1_servers_by_sid_channels_by_cid_overwrites_by_type_by_id', sid=sid, cid=cid, type=type, id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v1_servers_by_sid_channels_by_cid_permissions_by_principal(self, *, sid, cid, principal, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v1/servers/:sid/channels/:cid/permissions/:principal."""
+        return self.call('get_api_v1_servers_by_sid_channels_by_cid_permissions_by_principal', sid=sid, cid=cid, principal=principal, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v1_permissions(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v1/permissions."""
+        return self.call('get_api_v1_permissions', query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v1_servers_by_sid_categories_by_name_overwrites(self, *, sid, name, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v1/servers/:sid/categories/:name/overwrites."""
+        return self.call('get_api_v1_servers_by_sid_categories_by_name_overwrites', sid=sid, name=name, query=query, json=json, data=data, files=files, raw=raw)
+
+    def put_api_v1_servers_by_sid_categories_by_name_overwrites(self, *, sid, name, query=None, json=None, data=None, files=None, raw=False):
+        """PUT /api/v1/servers/:sid/categories/:name/overwrites."""
+        return self.call('put_api_v1_servers_by_sid_categories_by_name_overwrites', sid=sid, name=name, query=query, json=json, data=data, files=files, raw=raw)
+
+    def put_api_v1_servers_by_sid_categories_by_name_overwrites_by_type_by_id(self, *, sid, name, type, id, query=None, json=None, data=None, files=None, raw=False):
+        """PUT /api/v1/servers/:sid/categories/:name/overwrites/:type/:id."""
+        return self.call('put_api_v1_servers_by_sid_categories_by_name_overwrites_by_type_by_id', sid=sid, name=name, type=type, id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def delete_api_v1_servers_by_sid_categories_by_name_overwrites_by_type_by_id(self, *, sid, name, type, id, query=None, json=None, data=None, files=None, raw=False):
+        """DELETE /api/v1/servers/:sid/categories/:name/overwrites/:type/:id."""
+        return self.call('delete_api_v1_servers_by_sid_categories_by_name_overwrites_by_type_by_id', sid=sid, name=name, type=type, id=id, query=query, json=json, data=data, files=files, raw=raw)

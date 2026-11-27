@@ -167,6 +167,38 @@ DM messages for you. A DM hosted on another homeserver (`hosted_here: False`) is
 there: `Homeserver(dm["host_origin"]).login_remote(hs)`. Reports go to the sender's homeserver
 with the one revealed key: `social_report(message, revealed_key, reason)`.
 
+### Channel permission overwrites
+
+Like Discord's (PROTOCOL 6.5): an overwrite is `{type: "role" | "member", id, allow, deny}` on a channel or a category,
+`id` a rid (`"everyone"` works) or a member's principal (`l:5@b.example` too). `allow` / `deny` take a number or names:
+`view_channel`, `send_messages`, `attach_files`, `embed_links`, `add_reactions`, `mention_everyone`, `manage_messages`,
+`pin_messages`, `read_message_history`, `use_external_emojis`, `connect`, `speak`, `video`, `stream`, `use_soundboard`,
+`manage_channel`, `manage_permissions`.
+
+```python
+hs.set_channel_overwrite(cid, "role", "everyone", deny=["add_reactions"], sid=sid)
+hs.set_channel_overwrite(cid, "member", "l:5@b.example", allow=["add_reactions"], sid=sid)
+print(hs.channel_overwrites(cid, sid=sid)["overwrites"])      # with allow_names / deny_names
+hs.sync_channel_overwrites(cid, sid=sid)                       # follow the category again
+hs.set_category_overwrite("Voice Rooms", "role", rid, allow=["speak", "stream"], sid=sid)
+hs.effective_permissions(cid, "l:5@b.example", sid=sid)        # {view, post, allow, names, ...}
+hs.set_role_permissions(rid, ["kick_members", "send_messages"], sid=sid)   # the whole field, by name
+
+from nookara import effective_channel_permissions, channel_permission_names, permission_bits
+server = hs.server(sid)
+channel = next(c for c in server["channels"] if c["cid"] == cid)
+effective_channel_permissions(server["roles"], channel["permission_overwrites"], role_ids=member["roles"], member_id=member["id"])
+```
+
+`effective_channel_permissions` (and the lower-level `base_permissions`, `channel_permissions`, `can_view_channel`) resolve
+in the server's order: server permissions, the @everyone overwrite, the member's roles' overwrites (denies OR'd, then
+allows OR'd), the member's own; the owner and Administrator skip it, and server-level Manage channels always sees.
+Also `replace_channel_overwrites`, `remove_channel_overwrite`, the category versions, `permission_table()`
+(`GET /api/v1/permissions`), and `CHANNEL_PERMISSION_NAMES` / `ROLE_PERMISSION_NAMES`. `EMBER_PERMISSIONS` has the new bits
+(`ADD_REACTIONS` 1<<16 ... `USE_SOUNDBOARD` 1<<25, and `CHANGE_NICKNAME`, `MANAGE_NICKNAMES`, `CUSTOMIZE_PROFILE`).
+Roles carry `permission_names`; messages may carry `suppress_embeds`; channels carry `permission_overwrites` and
+`perms_synced`; the gateway sends `chat_perms_changed`.
+
 ### Account, payments, push and server requests
 
 `logins()`, `link_login(method_id)` -> `{url}`, `unlink_login()`, `set_password(new, current_password=)`,
@@ -600,6 +632,11 @@ Homeservers (Ember protocol v2). Nothing was removed; old names keep working.
   back to the old `velora` ones on a 404; `issuer()` reads discovery `nookara` (then `velora`); signing takes
   `nookara_id` (then `velora_id`); new `uses_nookara_accounts`. 130 more generated instance methods
   (the v2 routes plus server profiles, moderation, timeouts, commands, limits, wake and more that were missing).
+- Channel permission overwrites (PROTOCOL 6.5): `channel_overwrites`, `set_channel_overwrite`, `remove_channel_overwrite`,
+  `replace_channel_overwrites`, `sync_channel_overwrites`, the `category_*` versions, `effective_permissions`,
+  `permission_table`, `set_role_permissions` on `Instance` / `Homeserver`; `channel_permission_names`, `role_permission_names`,
+  `permission_bits`, `base_permissions`, `channel_permissions`, `can_view_channel`, `effective_channel_permissions`;
+  the permission table gains the channel bits (`ADD_REACTIONS` ... `USE_SOUNDBOARD`) and the nickname / profile bits.
 - `Ember.communities()` items gain `communities` (every server joined on that homeserver).
 - `Ember` signs in to a homeserver that hosts only its own accounts with the cross-homeserver sign-in (as the Nookara
   account, or `home=` a signed-in `Homeserver`) before reporting `local_accounts`; `Homeserver.sign_in_from(home)`,

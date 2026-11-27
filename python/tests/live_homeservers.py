@@ -16,7 +16,8 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parents[1]))
-from nookara import APIError, Client, Ember, Homeserver, parse_invite_link  # noqa: E402
+from nookara import (CHANNEL_PERMISSION_NAMES, APIError, Client, Ember, Homeserver, effective_channel_permissions,
+                     parse_invite_link)  # noqa: E402
 
 NOOKARA, HS_N, HS_B = 'http://localhost:3100', 'http://localhost:4101', 'http://localhost:4102'
 REDIRECT = 'http://localhost:5173/chat/auth/callback.html'
@@ -122,6 +123,31 @@ class LiveHomeservers(unittest.TestCase):
         self.assertTrue(n.user['id'].startswith('v:'))
         item = ember.communities([HS_B])[0]
         self.assertIsNone(item['error'])
+
+    def test_channel_permission_overwrites(self):
+        carol = Homeserver(HS_B, allow_insecure=True)
+        carol.login('carol', 'devpass-carol')
+        self.assertEqual(carol.permission_table()['channel'], CHANNEL_PERMISSION_NAMES)
+        sid = carol.resolve('cabin@b.test')['sid']
+        alice = Homeserver(HS_B, allow_insecure=True)
+        alice.sign_in_from(Client(nookara_token('alice'), base_url=NOOKARA, allow_insecure=True))
+        alice.join(sid)
+        me = alice.me()['user']['id']
+        server = carol.server(sid)
+        cid = next(c['cid'] for c in server['channels'] if c.get('type', 'text') == 'text')
+        carol.set_channel_overwrite(cid, 'member', me, deny=['add_reactions', 'embed_links'], sid=sid)
+        try:
+            listed = carol.channel_overwrites(cid, sid=sid)
+            mine = next(o for o in listed['overwrites'] if o['type'] == 'member' and o['id'] == me)
+            self.assertEqual(sorted(mine['deny_names']), ['add_reactions', 'embed_links'])
+            theirs = carol.effective_permissions(cid, me, sid=sid)
+            self.assertEqual(theirs, alice.effective_permissions(cid, sid=sid))
+            self.assertNotIn('add_reactions', theirs['names'])
+            local = effective_channel_permissions(server['roles'], listed['overwrites'], member_id=me)
+            self.assertEqual((local['allow'], local['view']), (theirs['allow'], theirs['view']))
+        finally:
+            carol.remove_channel_overwrite(cid, 'member', me, sid=sid)
+        self.assertIn('add_reactions', alice.effective_permissions(cid, sid=sid)['names'])
 
     def test_errors_carry_codes(self):
         hs = Homeserver(HS_B, allow_insecure=True)

@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import http from 'node:http';
 import { createRequire } from 'node:module';
 import { createHash } from 'node:crypto';
-import { startAppLinkLogin, shown_name, personal_sticker_text, parse_personal_sticker, Client, APIError, ScopeError, TransportError, ROUTES, SCOPES, scope_mask, scope_names, has_scope, VERSION, ember_permission_mask, ember_permission_names, has_ember_permission, EMBER_PERMISSIONS, EMBER_ALL_PERMISSIONS, mention, channel_mention, role_mention, parse_mentions, mentions_user, plain_text, message_link, parse_message_link, Homeserver, nookara_id, is_nookara_account, parse_address, format_address, invite_link, parse_invite_link, pkce_pair } from '../dist/index.mjs';
+import { startAppLinkLogin, shown_name, personal_sticker_text, parse_personal_sticker, Client, APIError, ScopeError, TransportError, ROUTES, SCOPES, scope_mask, scope_names, has_scope, VERSION, ember_permission_mask, ember_permission_names, has_ember_permission, EMBER_PERMISSIONS, EMBER_ALL_PERMISSIONS, mention, channel_mention, role_mention, parse_mentions, mentions_user, plain_text, message_link, parse_message_link, Homeserver, nookara_id, is_nookara_account, parse_address, format_address, invite_link, parse_invite_link, pkce_pair, EMBER_EVERYONE_DEFAULT, EMBER_MEMBER_DEFAULT, CHANNEL_PERMISSION_NAMES, ROLE_PERMISSION_NAMES, channel_permission_names, role_permission_names, permission_bits, base_permissions, channel_permissions, can_view_channel, effective_channel_permissions } from '../dist/index.mjs';
 
 let server, base, last;
 const STK = { sid: 's0123456789', name: 'wave', animated: false, url: 'https://nookara.cc/uploads/stickers/s0123456789.png', send: 'https://nookara.cc/uploads/stickers/s0123456789.png#wave', created_at: 1 };
@@ -230,8 +230,8 @@ test('ember permissions: names and back', () => {
   assert.equal(ember_permission_mask('administrator'), 512);
   assert.throws(() => ember_permission_mask('NOPE'));
   assert.throws(() => ember_permission_names('abc'));
-  assert.deepEqual(ember_permission_names(4096 + 8192), ['UNMARKED_ALIASES', 'BIT_13']);
-  assert.equal(ember_permission_mask('UNMARKED_ALIASES', 'BIT_13'), 12288);
+  assert.deepEqual(ember_permission_names(4096 + 2 ** 40), ['UNMARKED_ALIASES', 'BIT_40']);
+  assert.equal(ember_permission_mask('UNMARKED_ALIASES', 'BIT_40'), 4096 + 2 ** 40);
   const big = (1n << 60n) | 1n;
   assert.equal(ember_permission_mask(ember_permission_names(big)), big);
   assert.equal(ember_permission_mask(ember_permission_names(big.toString())), big);
@@ -443,4 +443,83 @@ test('homeserver: sign_in_from picks a ticket or the cross-homeserver sign-in', 
   assert.equal(n.accessToken, 'S');
   const closed = new Homeserver('http://c.test', { allowInsecure: true, fetch: f, discovery: { ...own, accounts: { remote_accounts: { mode: 'none' } } } });
   await assert.rejects(closed.sign_in_from(nk), e => e.error === 'local_accounts');
+});
+
+// ── channel permission overwrites (PROTOCOL 6.5): the same rows as ember-server's test/overwrites.test.js and perms.test.js ──
+test('channel permissions: table, names both ways', () => {
+  const P = EMBER_PERMISSIONS;
+  assert.deepEqual([P.ADD_REACTIONS, P.USE_SOUNDBOARD], [1 << 16, 1 << 25]);
+  assert.equal(EMBER_EVERYONE_DEFAULT, P.SEND | P.ATTACH | P.CHANGE_NICKNAME | EMBER_MEMBER_DEFAULT);
+  assert.deepEqual(channel_permission_names(P.SEND | P.CONNECT), ['send_messages', 'connect']);
+  assert.equal(permission_bits(['send_messages', 'manage_permissions']), P.SEND | P.MANAGE_ROLES);
+  assert.equal(permission_bits(['kick_members', 'Attach files', 'SEND']), P.KICK | P.ATTACH | P.SEND);
+  assert.equal(permission_bits(null), 0);
+  assert.throws(() => permission_bits(['flying']));
+  assert.ok(role_permission_names(EMBER_EVERYONE_DEFAULT).includes('add_reactions'));
+  assert.equal(CHANNEL_PERMISSION_NAMES.manage_permissions, P.MANAGE_ROLES);
+  assert.equal(ROLE_PERMISSION_NAMES.change_nickname, P.CHANGE_NICKNAME);
+});
+
+test('channel permissions: the server\'s resolution matrix', () => {
+  const P = EMBER_PERMISSIONS;
+  const roles = [{ id: 1, permissions: EMBER_EVERYONE_DEFAULT, is_default: 1 }, { id: 2, permissions: 0 }, { id: 3, permissions: 0 }, { id: 4, permissions: P.ADMIN }];
+  const ow = new Map([[1, { allow: 0, deny: P.SEND | P.ADD_REACTIONS }], [2, { allow: P.SEND, deny: P.ATTACH }], [3, { allow: P.ATTACH, deny: P.EMBED_LINKS }]]);
+  const ch = (ids, member = null) => channel_permissions(base_permissions(roles, ids), ow, { everyone_id: 1, role_ids: ids, member });
+  const rows = [
+    [[], null, P.SEND, false], [[], null, P.ADD_REACTIONS, false], [[], null, P.ATTACH, true],
+    [[2], null, P.SEND, true], [[2], null, P.ATTACH, false], [[2, 3], null, P.ATTACH, true],
+    [[3], null, P.EMBED_LINKS, false], [[2], { allow: 0, deny: P.SEND }, P.SEND, false],
+    [[], { allow: P.ADD_REACTIONS, deny: 0 }, P.ADD_REACTIONS, true], [[2], { allow: P.ATTACH, deny: 0 }, P.ATTACH, true],
+    [[], { allow: 0, deny: P.VIEW }, P.VIEW, false],
+  ];
+  for (const [ids, member, bit, want] of rows) assert.equal((ch(ids, member) & bit) === bit, want, `${ids} ${JSON.stringify(member)} ${channel_permission_names(bit)}`);
+  assert.equal(ch([4], { allow: 0, deny: P.VIEW | P.SEND }), EMBER_ALL_PERMISSIONS | P.VIEW);
+  const owner = base_permissions(roles, [], { is_owner: true });
+  assert.equal(channel_permissions(owner, ow, { everyone_id: 1, member: { allow: 0, deny: P.VIEW } }), EMBER_ALL_PERMISSIONS | P.VIEW);
+  // perms.test.js
+  const r2 = [{ id: 1, permissions: EMBER_EVERYONE_DEFAULT, is_default: 1 }, { id: 2, permissions: P.KICK | P.MANAGE_MESSAGES }, { id: 3, permissions: P.MENTION_EVERYONE }];
+  assert.equal(base_permissions(r2, [2, 3]), EMBER_EVERYONE_DEFAULT | P.KICK | P.MANAGE_MESSAGES | P.MENTION_EVERYONE);
+  assert.equal(base_permissions(r2, [], { is_member: false }), 0);
+  const deny = new Map([[1, { allow: 0, deny: P.SEND }], [2, { allow: P.SEND, deny: 0 }], [3, { allow: 0, deny: P.SEND }]]);
+  assert.equal(channel_permissions(base_permissions(r2, [2, 3]), deny, { everyone_id: 1, role_ids: [2, 3] }) & P.SEND, P.SEND);
+  assert.equal(channel_permissions(base_permissions(r2, [3]), deny, { everyone_id: 1, role_ids: [3] }) & P.SEND, 0);
+  const manage = [r2[0], { id: 9, permissions: P.MANAGE_CHANNELS }];
+  const b = base_permissions(manage, [9]);
+  const cp = channel_permissions(b, new Map([[1, { allow: 0, deny: P.VIEW }]]), { everyone_id: 1, role_ids: [9] });
+  assert.equal(cp & P.VIEW, 0);
+  assert.equal(can_view_channel(b, cp), true);
+});
+
+test('channel permissions: from the API shapes, and the routes', async () => {
+  const P = EMBER_PERMISSIONS;
+  const roles = [{ rid: 'r0', permissions: EMBER_EVERYONE_DEFAULT, is_default: true }, { rid: 'rmods', permissions: P.MANAGE_MESSAGES }];
+  const ows = [{ type: 'role', id: 'r0', allow: 0, deny: ['add_reactions', 'send_messages'] }, { type: 'role', id: 'rmods', allow: ['send_messages'], deny: 0 },
+    { type: 'member', id: 'l:5@b.test', allow: ['add_reactions'], deny: 0 }];
+  const plain = effective_channel_permissions(roles, ows, { member_id: 'l:9' });
+  assert.deepEqual([plain.view, plain.names.includes('send_messages'), plain.names.includes('add_reactions')], [true, false, false]);
+  assert.ok(effective_channel_permissions(roles, ows, { member_id: 'l:5@b.test' }).names.includes('add_reactions'));
+  assert.ok(effective_channel_permissions(roles, ows, { role_ids: ['rmods'] }).names.includes('send_messages'));
+  const hidden = effective_channel_permissions(roles, [{ type: 'role', id: 'everyone', deny: ['view_channel'] }]);
+  assert.deepEqual([hidden.view, hidden.allow], [false, 0]);
+  const f = fakeFetch({});
+  const hs = new Homeserver('http://hs.test', { accessToken: 'T', allowInsecure: true, fetch: f });
+  hs.user = { id: 'l:5@b.test' };
+  await hs.channel_overwrites('s1', 'c1');
+  await hs.set_channel_overwrite('s1', 'c1', 'member', 'l:5@b.test', { deny: ['add_reactions'] });
+  await hs.remove_channel_overwrite('s1', 'c1', 'role', 'everyone');
+  await hs.replace_channel_overwrites('s1', 'c1', []);
+  await hs.sync_channel_overwrites('s1', 'c1');
+  await hs.set_category_overwrite('s1', 'Voice Rooms', 'role', 'rmods', { allow: ['speak'] });
+  await hs.remove_category_overwrite('s1', 'Voice Rooms', 'role', 'rmods');
+  await hs.effective_permissions('s1', 'c1');
+  await hs.permission_table();
+  await hs.set_role_permissions('s1', 'rmods', ['kick_members']);
+  const B = '/api/v1/servers/s1';
+  assert.deepEqual(f.calls.map(c => `${c.method} ${c.path}`), [
+    `GET ${B}/channels/c1/overwrites`, `PUT ${B}/channels/c1/overwrites/member/l%3A5%40b.test`, `DELETE ${B}/channels/c1/overwrites/role/everyone`,
+    `PUT ${B}/channels/c1/overwrites`, `POST ${B}/channels/c1/overwrites/sync`, `PUT ${B}/categories/Voice%20Rooms/overwrites/role/rmods`,
+    `DELETE ${B}/categories/Voice%20Rooms/overwrites/role/rmods`, `GET ${B}/channels/c1/permissions/l%3A5%40b.test`, 'GET /api/v1/permissions', `PATCH ${B}/roles/rmods`]);
+  assert.deepEqual(f.calls[1].body, { allow: 0, deny: ['add_reactions'] });
+  assert.deepEqual(f.calls.at(-1).body, { permissions: ['kick_members'], full_permissions: true });
+  assert.equal(f.calls.at(-2).auth, null);
 });

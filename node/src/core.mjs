@@ -224,13 +224,16 @@ export const parse_personal_sticker = text => {
 // Ember server permission numbers (0.1.7, same as Python): a role's permissions, your server.perms, a channel's allow / deny.
 // Calculator and the full list: https://nookara.cc/docs/ember-permissions. The table is generated from ember-server's src/perms.js.
 // gen:start
-const EMBER_PERMISSIONS = Object.freeze({"SEND":1,"MANAGE_CHANNELS":2,"MANAGE_SERVER":4,"MANAGE_ROLES":8,"KICK":16,"BAN":32,"MANAGE_MESSAGES":64,"MENTION_EVERYONE":128,"ATTACH":256,"ADMIN":512,"VIEW":1024,"MANAGE_USERS":2048,"UNMARKED_ALIASES":4096});
-const EMBER_PERMISSION_LABELS = Object.freeze({"SEND":"Send messages","MANAGE_CHANNELS":"Manage channels","MANAGE_SERVER":"Manage server","MANAGE_ROLES":"Manage roles","KICK":"Kick members","BAN":"Ban members","MANAGE_MESSAGES":"Manage messages","MENTION_EVERYONE":"Mention @everyone, @here and all roles","ATTACH":"Attach files","ADMIN":"Administrator","VIEW":"View channel","MANAGE_USERS":"Manage users","UNMARKED_ALIASES":"Use unmarked aliases"});
-const EMBER_ALL_PERMISSIONS = 7167;
-const EMBER_CHANNEL_PERMISSIONS = 1281;
-const EMBER_EVERYONE_DEFAULT = 257;
+const EMBER_PERMISSIONS = Object.freeze({"SEND":1,"MANAGE_CHANNELS":2,"MANAGE_SERVER":4,"MANAGE_ROLES":8,"KICK":16,"BAN":32,"MANAGE_MESSAGES":64,"MENTION_EVERYONE":128,"ATTACH":256,"ADMIN":512,"VIEW":1024,"MANAGE_USERS":2048,"UNMARKED_ALIASES":4096,"CHANGE_NICKNAME":8192,"MANAGE_NICKNAMES":16384,"CUSTOMIZE_PROFILE":32768,"ADD_REACTIONS":65536,"EMBED_LINKS":131072,"READ_HISTORY":262144,"USE_EXTERNAL_EMOJIS":524288,"PIN_MESSAGES":1048576,"CONNECT":2097152,"SPEAK":4194304,"VIDEO":8388608,"STREAM":16777216,"USE_SOUNDBOARD":33554432});
+const EMBER_PERMISSION_LABELS = Object.freeze({"SEND":"Send messages","MANAGE_CHANNELS":"Manage channels","MANAGE_SERVER":"Manage server","MANAGE_ROLES":"Manage roles","KICK":"Kick members","BAN":"Ban members","MANAGE_MESSAGES":"Manage messages","MENTION_EVERYONE":"Mention @everyone, @here and all roles","ATTACH":"Attach files","ADMIN":"Administrator","VIEW":"View channel","MANAGE_USERS":"Manage users","UNMARKED_ALIASES":"Use unmarked aliases","CHANGE_NICKNAME":"Change nickname","MANAGE_NICKNAMES":"Manage nicknames","CUSTOMIZE_PROFILE":"Customize server profile","ADD_REACTIONS":"Add reactions","EMBED_LINKS":"Embed links","READ_HISTORY":"Read message history","USE_EXTERNAL_EMOJIS":"Use external emojis","PIN_MESSAGES":"Pin messages","CONNECT":"Connect","SPEAK":"Speak","VIDEO":"Video","STREAM":"Stream","USE_SOUNDBOARD":"Use soundboard"});
+const EMBER_ALL_PERMISSIONS = 67107839;
+const EMBER_CHANNEL_PERMISSIONS = 67044811;
+const EMBER_EVERYONE_DEFAULT = 66003201;
+const EMBER_MEMBER_DEFAULT = 65994752;
+const CHANNEL_PERMISSION_NAMES = Object.freeze({"view_channel":1024,"send_messages":1,"attach_files":256,"embed_links":131072,"add_reactions":65536,"mention_everyone":128,"manage_messages":64,"pin_messages":1048576,"read_message_history":262144,"use_external_emojis":524288,"connect":2097152,"speak":4194304,"video":8388608,"stream":16777216,"use_soundboard":33554432,"manage_channel":2,"manage_permissions":8});
+const ROLE_PERMISSION_NAMES = Object.freeze({"administrator":512,"manage_server":4,"manage_channels":2,"manage_roles":8,"kick_members":16,"ban_members":32,"manage_users":2048,"unmarked_aliases":4096,"change_nickname":8192,"manage_nicknames":16384,"customize_profile":32768,"view_channel":1024,"send_messages":1,"attach_files":256,"embed_links":131072,"add_reactions":65536,"mention_everyone":128,"manage_messages":64,"pin_messages":1048576,"read_message_history":262144,"use_external_emojis":524288,"connect":2097152,"speak":4194304,"video":8388608,"stream":16777216,"use_soundboard":33554432});
 // gen:end
-const EMBER_ALIASES = { SEND_MESSAGES: 'SEND', KICK_MEMBERS: 'KICK', BAN_MEMBERS: 'BAN', ATTACH_FILES: 'ATTACH', ADMINISTRATOR: 'ADMIN', VIEW_CHANNEL: 'VIEW', UNMARKED_ALIAS: 'UNMARKED_ALIASES' };
+const EMBER_ALIASES = { SEND_MESSAGES: 'SEND', KICK_MEMBERS: 'KICK', BAN_MEMBERS: 'BAN', ATTACH_FILES: 'ATTACH', ADMINISTRATOR: 'ADMIN', VIEW_CHANNEL: 'VIEW', UNMARKED_ALIAS: 'UNMARKED_ALIASES', READ_MESSAGE_HISTORY: 'READ_HISTORY', MANAGE_CHANNEL: 'MANAGE_CHANNELS', MANAGE_PERMISSIONS: 'MANAGE_ROLES' };
 const EMBER_KNOWN = Object.values(EMBER_PERMISSIONS).reduce((m, b) => m | BigInt(b), 0n);
 const emberBig = value => {
   if (typeof value === 'bigint') { if (value < 0n) throw new RangeError("Permissions can't be negative"); return value; }
@@ -272,6 +275,69 @@ export const has_ember_permission = (value, permission) => {
   const n = emberBig(value), b = emberBit(permission);
   if ((n & BigInt(EMBER_PERMISSIONS.ADMIN)) && (b & EMBER_KNOWN)) return true;
   return (n & b) === b;
+};
+// ── channel permission overwrites (PROTOCOL 6.5, same as Python): names <-> bits and the server's resolution ──
+const namesIn = (bits, table) => { const n = Number(emberBig(bits)); return Object.keys(table).filter(k => (n & table[k]) === table[k]); };
+/** bits -> the channel names the API uses (allow_names): ['send_messages', 'add_reactions'] */
+export const channel_permission_names = bits => namesIn(bits, CHANNEL_PERMISSION_NAMES);
+/** bits -> a role's names (permission_names on a role) */
+export const role_permission_names = bits => namesIn(bits, ROLE_PERMISSION_NAMES);
+/** a number, or names ('send_messages', 'manage_permissions', 'SEND', 'Attach files') -> the number; null and [] are 0 */
+export const permission_bits = value => {
+  if (value == null) return 0;
+  if (typeof value === 'number' || (typeof value === 'string' && /^\d+$/.test(value.trim()))) return Number(emberBig(value));
+  let b = 0;
+  for (const name of [].concat(value)) {
+    const k = String(name).trim();
+    b |= CHANNEL_PERMISSION_NAMES[k] ?? ROLE_PERMISSION_NAMES[k] ?? Number(emberBit(k));
+  }
+  return b;
+};
+const roleKey = r => String(r && typeof r === 'object' ? (r.rid ?? r.id) : r);
+/** a member's server permissions: @everyone OR their roles; owner and Administrator get EMBER_ALL_PERMISSIONS */
+export const base_permissions = (roles, roleIds = [], { is_owner = false, is_member = true } = {}) => {
+  if (!is_member) return 0;
+  if (is_owner) return EMBER_ALL_PERMISSIONS;
+  const held = new Set([...roleIds].map(String));
+  let p = 0;
+  for (const r of roles) if (r.is_default || held.has(roleKey(r))) p |= permission_bits(r.permissions);
+  return (p & EMBER_PERMISSIONS.ADMIN) ? EMBER_ALL_PERMISSIONS : p;
+};
+const owMaps = overwrites => {
+  const roles = new Map(), members = new Map();
+  if (overwrites instanceof Map) { for (const [k, v] of overwrites) roles.set(String(k), v); return { roles, members }; }
+  if (Array.isArray(overwrites)) for (const o of overwrites) (o.type === 'member' ? members : roles).set(String(o.id ?? o.rid), o);
+  else if (overwrites) for (const [k, v] of Object.entries(overwrites)) roles.set(String(k), v);
+  return { roles, members };
+};
+/** one channel, in the server's order: @everyone overwrite, then the roles' (denies OR'd, then allows OR'd), then the member's own.
+ *  overwrites: a Map / object of role id -> { allow, deny }, or the API's [{ type, id, allow, deny }] ('everyone' works);
+ *  member: { allow, deny }, or a principal to look up in that list */
+export const channel_permissions = (base, overwrites = null, { everyone_id = null, role_ids = [], member = null } = {}) => {
+  if (base === EMBER_ALL_PERMISSIONS) return EMBER_ALL_PERMISSIONS | EMBER_PERMISSIONS.VIEW;
+  const { roles, members } = owMaps(overwrites);
+  const ad = o => [permission_bits(o.allow), permission_bits(o.deny)];
+  let p = base | EMBER_PERMISSIONS.VIEW;
+  const e = (everyone_id != null && roles.get(String(everyone_id))) || roles.get('everyone');
+  if (e) { const [a, d] = ad(e); p = (p & ~d) | a; }
+  let allow = 0, deny = 0;
+  for (const rid of role_ids) { if (String(rid) === String(everyone_id)) continue; const o = roles.get(String(rid)); if (o) { const [a, d] = ad(o); allow |= a; deny |= d; } }
+  p = (p & ~deny) | allow;
+  const m = typeof member === 'string' ? members.get(member) : member;
+  if (m) { const [a, d] = ad(m); p = (p & ~d) | a; }
+  return p;
+};
+/** Administrator, server-level Manage channels (so they can fix it) or View channel there */
+export const can_view_channel = (base, bits) => base === EMBER_ALL_PERMISSIONS || (base & (EMBER_PERMISSIONS.ADMIN | EMBER_PERMISSIONS.MANAGE_CHANNELS)) !== 0 || (bits & EMBER_PERMISSIONS.VIEW) !== 0;
+/** what a member may do in a channel from the API's shapes (server roles, the channel's permission_overwrites), like the server's
+ *  effective-permissions route: { allow (channel bits, 0 when hidden), names, view, bits, server, server_names } */
+export const effective_channel_permissions = (roles, overwrites, { role_ids = [], member_id = null, is_owner = false } = {}) => {
+  const everyone = roles.find(r => r.is_default);
+  const base = base_permissions(roles, role_ids, { is_owner });
+  const bits = channel_permissions(base, overwrites, { everyone_id: everyone ? roleKey(everyone) : null, role_ids, member: member_id });
+  const view = can_view_channel(base, bits);
+  const allow = view ? bits & EMBER_CHANNEL_PERMISSIONS : 0;
+  return { allow, names: channel_permission_names(allow), view, bits, server: base, server_names: role_permission_names(base) };
 };
 // Mentions, channels and message links in Ember text (0.1.8, same as Python 0.9.12). Discord's format: <@id> pings a
 // person, <#cid> is a channel, <@&rid> a role, <:name:eid> a custom emoji; a plain "@name" is only text and pings nobody.
@@ -584,6 +650,29 @@ export class Homeserver {
     return this.login_remote(home);
   }
 
+  // ── channel permission overwrites (PROTOCOL 6.5). allow / deny: a number or names; kind 'role' | 'member'; target a rid
+  //    ('everyone' for @everyone) or a principal ──
+  channel_overwrites(sid, cid) { return this.request('GET', `/api/v1/servers/${seg(sid)}/channels/${seg(cid)}/overwrites`); }
+  set_channel_overwrite(sid, cid, kind, target, { allow = 0, deny = 0 } = {}) { return this.request('PUT', `/api/v1/servers/${seg(sid)}/channels/${seg(cid)}/overwrites/${seg(kind)}/${seg(target)}`, { json: { allow, deny } }); }
+  remove_channel_overwrite(sid, cid, kind, target) { return this.request('DELETE', `/api/v1/servers/${seg(sid)}/channels/${seg(cid)}/overwrites/${seg(kind)}/${seg(target)}`); }
+  replace_channel_overwrites(sid, cid, overwrites) { return this.request('PUT', `/api/v1/servers/${seg(sid)}/channels/${seg(cid)}/overwrites`, { json: { overwrites } }); }
+  /** follow the category's overwrites again (the channel's own go) */
+  sync_channel_overwrites(sid, cid) { return this.request('POST', `/api/v1/servers/${seg(sid)}/channels/${seg(cid)}/overwrites/sync`); }
+  category_overwrites(sid, category) { return this.request('GET', `/api/v1/servers/${seg(sid)}/categories/${seg(category)}/overwrites`); }
+  set_category_overwrite(sid, category, kind, target, { allow = 0, deny = 0 } = {}) { return this.request('PUT', `/api/v1/servers/${seg(sid)}/categories/${seg(category)}/overwrites/${seg(kind)}/${seg(target)}`, { json: { allow, deny } }); }
+  remove_category_overwrite(sid, category, kind, target) { return this.request('DELETE', `/api/v1/servers/${seg(sid)}/categories/${seg(category)}/overwrites/${seg(kind)}/${seg(target)}`); }
+  replace_category_overwrites(sid, category, overwrites) { return this.request('PUT', `/api/v1/servers/${seg(sid)}/categories/${seg(category)}/overwrites`, { json: { overwrites } }); }
+  /** what a member (default: you) may do in a channel: { member, channel, view, post, allow, names, server, server_names } */
+  async effective_permissions(sid, cid, principal = null) {
+    principal = principal || this.user?.id || this.account?.id || (await this.me()).user.id;
+    return this.request('GET', `/api/v1/servers/${seg(sid)}/channels/${seg(cid)}/permissions/${seg(principal)}`);
+  }
+  /** GET /api/v1/permissions (no sign-in): { channel, role, channel_bits, all } */
+  permission_table() { return this.request('GET', '/api/v1/permissions', { auth: false }); }
+  /** a role's whole permission field from names or a number (full_permissions: true) */
+  set_role_permissions(sid, rid, permissions) { return this.request('PATCH', `/api/v1/servers/${seg(sid)}/roles/${seg(rid)}`, { json: { permissions, full_permissions: true } }); }
+  server(sid) { return this.request('GET', `/api/v1/servers/${seg(sid)}`); }
+
   // ── servers ──
   me() { return this.request('GET', '/api/v1/me'); }
   servers() { return this.request('GET', '/api/v1/servers').then(d => d.servers); }
@@ -650,4 +739,4 @@ for (const [k, fn] of Object.entries(SOCIAL)) Homeserver.prototype[k] = fn;
 export const scope_mask = (...names) => names.reduce((m, n) => { if (!(n in SCOPES)) throw new TypeError(`Unknown scope: ${n}`); return m | SCOPES[n]; }, 0);
 export const scope_names = mask => Object.keys(SCOPES).filter(n => (Number(mask) & SCOPES[n]) === SCOPES[n] && SCOPES[n]);
 export const has_scope = (mask, name) => (Number(mask) & SCOPES[name]) === SCOPES[name];
-export { SCOPES, ROUTES, VERSION, EMBER_PERMISSIONS, EMBER_PERMISSION_LABELS, EMBER_ALL_PERMISSIONS, EMBER_CHANNEL_PERMISSIONS, EMBER_EVERYONE_DEFAULT };
+export { SCOPES, ROUTES, VERSION, EMBER_MEMBER_DEFAULT, CHANNEL_PERMISSION_NAMES, ROLE_PERMISSION_NAMES, EMBER_PERMISSIONS, EMBER_PERMISSION_LABELS, EMBER_ALL_PERMISSIONS, EMBER_CHANNEL_PERMISSIONS, EMBER_EVERYONE_DEFAULT };

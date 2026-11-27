@@ -80,6 +80,22 @@ await again.join(sid);
 - **Account:** `logins()`, `link_login(id)`, `set_password()`, `remove_password()`, `payments()`, `link_payments()` (a Nookara account for payments only; buying a tier without one answers `402 nookara_link_required`), `tier(sid)`, `buy_tier(sid, tier)`, `server_limits(sid)` (with this month's voice minutes), `pushers()`, `add_pusher()`, `remove_pusher()`, `request_server()` where creating needs approval.
 - **Admin:** `registration()`, `create_registration_invite()`, `approve_account()` / `reject_account()`, `admin_accounts()`, `admin_server_requests()`, `approve_server_request()`, `federation()` (`held` / `throttled`), `lift_hold(domain)`, `reports()`, `branding()`, `update_branding()`, `upload_branding()`, `preview_branding()`, `homeserver_limits()`, `all_servers()`, `set_admin_server_limits()`.
 
+### Channel permission overwrites
+
+Like Discord's: `{ type: 'role' | 'member', id, allow, deny }` on a channel or a category, `allow` / `deny` as a number or names (`send_messages`, `add_reactions`, `connect`, `manage_permissions`, ...).
+
+```js
+await hs.set_channel_overwrite(sid, cid, 'role', 'everyone', { deny: ['add_reactions'] });
+await hs.set_channel_overwrite(sid, cid, 'member', 'l:5@b.example', { allow: ['add_reactions'] });
+const { overwrites, perms_synced } = await hs.channel_overwrites(sid, cid);
+await hs.effective_permissions(sid, cid, 'l:5@b.example');      // { view, post, allow, names, ... }
+await hs.set_role_permissions(sid, rid, ['kick_members', 'send_messages']);
+// work it out locally, in the server's order
+effective_channel_permissions(server.roles, channel.permission_overwrites, { role_ids: member.roles, member_id: member.id });
+```
+
+Also `remove_channel_overwrite`, `replace_channel_overwrites`, `sync_channel_overwrites`, the `category_*` versions, `permission_table()`, `channel_permission_names`, `role_permission_names`, `permission_bits`, `base_permissions`, `channel_permissions`, `can_view_channel`, `CHANNEL_PERMISSION_NAMES` and `ROLE_PERMISSION_NAMES`. `EMBER_PERMISSIONS` has the new bits (`ADD_REACTIONS` ... `USE_SOUNDBOARD`).
+
 ### Friends and end-to-end encrypted DMs
 
 The same `social_*` methods work on a `Homeserver` and on Nookara's `Client` (`https://nookara.cc/api/v2`, for Nookara accounts): `social_friends()`, `social_add_friend('carol@b.example')`, `social_accept_friend(id)`, `social_remove_friend(id)`, `social_block(id)`, `social_profile(id)`, `social_keys(id)`, `social_dms()`, `social_start_dm(handles, { name, group })`, `social_add_dm_members(id, handles)`, `social_remove_dm_member()`, `social_rename_dm()`, `social_leave_dm()`, `social_read_dm()`, `social_rewrap()`, `social_report()`.
@@ -102,6 +118,7 @@ Homeservers (Ember protocol v2). Nothing was removed.
 - `social_*` on `Homeserver` and `Client`: friends across homeservers, profiles, nke1 key documents, DMs (start, groups, add / remove members, rename, leave, read, rewrap) and DM reports.
 - `Client`: `ember_discovery()`, `remote_token()`, `ember_payment_links()`, `remove_ember_payment_link()`, and route methods for Nookara's `/api/v2` social API, `/.well-known/ember`, the deny list, payment links and Sign in with Nookara (`post_oauth_token`, ...).
 - Helpers: `parse_address`, `format_address`, `invite_link`, `parse_invite_link`, `nookara_id`, `is_nookara_account`, `pkce_pair`, `discover_homeserver`.
+- Channel permission overwrites: channel and category overwrite methods, `sync_channel_overwrites`, `effective_permissions`, `permission_table`, `set_role_permissions`, and local resolution (`effective_channel_permissions`, `channel_permissions`, `base_permissions`, `can_view_channel`, `permission_bits`, `channel_permission_names`, `role_permission_names`); the permission table gains the new bits.
 
 ## Changes in 0.1.8
 

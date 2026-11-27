@@ -420,6 +420,66 @@ class Instance(InstanceEndpoints):
         """Replace the role overwrites: ``[{"rid": ..., "allow": 1024, "deny": 0}]`` (View 1024, Send 1, Attach 256)."""
         return self.put_api_v1_channels_by_cid_perms(cid=cid, json={'overwrites': overwrites})
 
+    # ── channel permission overwrites (PROTOCOL 6.5): roles and members, on a channel or a category ──
+    # allow / deny take a number or a list of names (``["send_messages", "add_reactions"]``); kind is "role" or "member";
+    # target is a rid ("everyone" works for @everyone) or a member's principal (``v:2``, ``l:5@b.example``)
+    def channel_overwrites(self, cid, *, sid=None):
+        """``{overwrites (those that apply), own, perms_synced, category}``; each overwrite carries ``allow_names`` /
+        ``deny_names`` and the role or member's name."""
+        return self.get_api_v1_servers_by_sid_channels_by_cid_overwrites(sid=sid or self.community_id(), cid=cid)
+
+    def set_channel_overwrite(self, cid, kind, target, *, allow=0, deny=0, sid=None):
+        """Set one overwrite (an empty one is removed). A channel that followed its category gets its own copy first.
+        ``403 cannot_grant`` / ``role_too_high`` / ``member_too_high``, ``400 would_lock_you_out``, ``not_a_channel_permission``."""
+        return self.put_api_v1_servers_by_sid_channels_by_cid_overwrites_by_type_by_id(
+            sid=sid or self.community_id(), cid=cid, type=kind, id=target, json={'allow': allow, 'deny': deny})
+
+    def remove_channel_overwrite(self, cid, kind, target, *, sid=None):
+        return self.delete_api_v1_servers_by_sid_channels_by_cid_overwrites_by_type_by_id(
+            sid=sid or self.community_id(), cid=cid, type=kind, id=target)
+
+    def replace_channel_overwrites(self, cid, overwrites, *, sid=None):
+        """Replace them all: ``[{"type": "role", "id": rid, "allow": [...], "deny": [...]}]`` (at most 200)."""
+        return self.put_api_v1_servers_by_sid_channels_by_cid_overwrites(sid=sid or self.community_id(), cid=cid,
+                                                                        json={'overwrites': list(overwrites)})
+
+    def sync_channel_overwrites(self, cid, *, sid=None):
+        """Make the channel follow its category's overwrites again (its own ones go)."""
+        return self.post_api_v1_servers_by_sid_channels_by_cid_overwrites_sync(sid=sid or self.community_id(), cid=cid)
+
+    def category_overwrites(self, category, *, sid=None):
+        return self.get_api_v1_servers_by_sid_categories_by_name_overwrites(sid=sid or self.community_id(), name=category)
+
+    def set_category_overwrite(self, category, kind, target, *, allow=0, deny=0, sid=None):
+        """The channels that follow the category (``perms_synced``) get it."""
+        return self.put_api_v1_servers_by_sid_categories_by_name_overwrites_by_type_by_id(
+            sid=sid or self.community_id(), name=category, type=kind, id=target, json={'allow': allow, 'deny': deny})
+
+    def remove_category_overwrite(self, category, kind, target, *, sid=None):
+        return self.delete_api_v1_servers_by_sid_categories_by_name_overwrites_by_type_by_id(
+            sid=sid or self.community_id(), name=category, type=kind, id=target)
+
+    def replace_category_overwrites(self, category, overwrites, *, sid=None):
+        return self.put_api_v1_servers_by_sid_categories_by_name_overwrites(sid=sid or self.community_id(), name=category,
+                                                                          json={'overwrites': list(overwrites)})
+
+    def effective_permissions(self, cid, principal=None, *, sid=None):
+        """What a member may do in a channel: ``{member, channel, view, post, owner, administrator, allow, names, server,
+        server_names}``. Yourself (the default), or anyone when you manage the channel's permissions."""
+        principal = principal or (self.user or {}).get('id') or self.me()['user']['id']
+        return self.get_api_v1_servers_by_sid_channels_by_cid_permissions_by_principal(sid=sid or self.community_id(),
+                                                                                       cid=cid, principal=principal)
+
+    def permission_table(self):
+        """``GET /api/v1/permissions`` (no sign-in): ``{channel: {name: bit}, role: {name: bit}, channel_bits, all}``."""
+        return self.get_api_v1_permissions()
+
+    def set_role_permissions(self, rid, permissions, *, sid=None):
+        """Set a role's whole permission field from names (``["kick_members", "send_messages"]``) or a number. Sends
+        ``full_permissions: true``, so the channel bits it leaves out (reactions, voice) are taken away too."""
+        return self.patch_api_v1_servers_by_sid_roles_by_rid(sid=sid or self.community_id(), rid=rid,
+                                                             json={'permissions': permissions, 'full_permissions': True})
+
     def kick(self, uid, *, ban=False, sid=None):
         """Remove a member by principal id (``v:123``); ``ban=True`` also bans them."""
         return self.delete_api_v1_servers_by_sid_members_by_uid(sid=sid or self.community_id(), uid=uid, query={'ban': 1} if ban else None)

@@ -13,7 +13,7 @@ const core = fs.readFileSync(path.join(root, 'src/core.mjs'), 'utf8').replace('_
 
 fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
 fs.writeFileSync(path.join(root, 'dist/index.mjs'), head + core);
-const names = ['APIError', 'ScopeError', 'TransportError', 'Client', 'startAppLinkLogin', 'shown_name', 'personal_sticker_text', 'parse_personal_sticker', 'scope_mask', 'scope_names', 'has_scope', 'SCOPES', 'ROUTES', 'VERSION', 'ember_permission_mask', 'ember_permission_names', 'has_ember_permission', 'EMBER_PERMISSIONS', 'EMBER_PERMISSION_LABELS', 'EMBER_ALL_PERMISSIONS', 'EMBER_CHANNEL_PERMISSIONS', 'EMBER_EVERYONE_DEFAULT', 'mention', 'channel_mention', 'role_mention', 'parse_mentions', 'mentions_user', 'plain_text', 'message_link', 'parse_message_link', 'Homeserver', 'nookara_id', 'is_nookara_account', 'parse_address', 'format_address', 'invite_link', 'parse_invite_link', 'pkce_pair', 'discover_homeserver'];
+const names = ['APIError', 'ScopeError', 'TransportError', 'Client', 'startAppLinkLogin', 'shown_name', 'personal_sticker_text', 'parse_personal_sticker', 'scope_mask', 'scope_names', 'has_scope', 'SCOPES', 'ROUTES', 'VERSION', 'ember_permission_mask', 'ember_permission_names', 'has_ember_permission', 'EMBER_PERMISSIONS', 'EMBER_PERMISSION_LABELS', 'EMBER_ALL_PERMISSIONS', 'EMBER_CHANNEL_PERMISSIONS', 'EMBER_EVERYONE_DEFAULT', 'mention', 'channel_mention', 'role_mention', 'parse_mentions', 'mentions_user', 'plain_text', 'message_link', 'parse_message_link', 'Homeserver', 'nookara_id', 'is_nookara_account', 'parse_address', 'format_address', 'invite_link', 'parse_invite_link', 'pkce_pair', 'discover_homeserver', 'EMBER_MEMBER_DEFAULT', 'CHANNEL_PERMISSION_NAMES', 'ROLE_PERMISSION_NAMES', 'channel_permission_names', 'role_permission_names', 'permission_bits', 'base_permissions', 'channel_permissions', 'can_view_channel', 'effective_channel_permissions'];
 const cjs = (head + core).replace(/^export \{[^\n]*\n/m, '').replace(/^export (class|const|async function) /gm, '$1 ') + `module.exports = { ${names.join(', ')} };\n`;
 fs.writeFileSync(path.join(root, 'dist/index.cjs'), cjs);
 
@@ -150,6 +150,20 @@ export class Homeserver {
   accepts_remote(): Promise<boolean>;
   /** a Nookara ticket where Nookara accounts sign in, else the cross-homeserver sign-in; throws (error 'local_accounts') when neither works */
   sign_in_from(home: Homeserver | Client): Promise<any>;
+  /** channel permission overwrites (PROTOCOL 6.5): kind 'role' | 'member', target a rid ('everyone') or a principal */
+  channel_overwrites(sid: string, cid: string): Promise<{ overwrites: PermissionOverwrite[]; own: PermissionOverwrite[]; perms_synced: boolean; category: string | null }>;
+  set_channel_overwrite(sid: string, cid: string, kind: 'role' | 'member', target: string, bits?: { allow?: PermissionValue; deny?: PermissionValue }): Promise<any>;
+  remove_channel_overwrite(sid: string, cid: string, kind: 'role' | 'member', target: string): Promise<any>;
+  replace_channel_overwrites(sid: string, cid: string, overwrites: { type: 'role' | 'member'; id: string; allow?: PermissionValue; deny?: PermissionValue }[]): Promise<any>;
+  sync_channel_overwrites(sid: string, cid: string): Promise<any>;
+  category_overwrites(sid: string, category: string): Promise<any>;
+  set_category_overwrite(sid: string, category: string, kind: 'role' | 'member', target: string, bits?: { allow?: PermissionValue; deny?: PermissionValue }): Promise<any>;
+  remove_category_overwrite(sid: string, category: string, kind: 'role' | 'member', target: string): Promise<any>;
+  replace_category_overwrites(sid: string, category: string, overwrites: { type: 'role' | 'member'; id: string; allow?: PermissionValue; deny?: PermissionValue }[]): Promise<any>;
+  effective_permissions(sid: string, cid: string, principal?: string | null): Promise<{ member: string; channel: string; view: boolean; post: boolean; owner: boolean; administrator: boolean; allow: number; names: string[]; server: number; server_names: string[] }>;
+  permission_table(): Promise<{ channel: Record<string, number>; role: Record<string, number>; channel_bits: number; all: number }>;
+  set_role_permissions(sid: string, rid: string, permissions: PermissionValue): Promise<any>;
+  server(sid: string): Promise<any>;
   me(): Promise<any>;
   servers(): Promise<any[]>;
   resolve(address: string): Promise<{ sid: string; slug: string; address: string }>;
@@ -203,6 +217,25 @@ export class Homeserver {
   admin_server_limits(sid: string): Promise<any>;
   set_admin_server_limits(sid: string, opts?: { overrides?: unknown; note?: string }): Promise<any>;
 }
+export type PermissionValue = number | string | string[];
+export interface PermissionOverwrite { type: 'role' | 'member'; id: string; name?: string; everyone?: boolean; display_name?: string; allow: number; deny: number; allow_names?: string[]; deny_names?: string[] }
+export const EMBER_MEMBER_DEFAULT: number;
+/** the names overwrites take and show (send_messages, add_reactions, manage_permissions, ...) */
+export const CHANNEL_PERMISSION_NAMES: Readonly<Record<string, number>>;
+/** a role's names (administrator, kick_members, send_messages, ...) */
+export const ROLE_PERMISSION_NAMES: Readonly<Record<string, number>>;
+export function channel_permission_names(bits: number | string): string[];
+export function role_permission_names(bits: number | string): string[];
+/** a number, or names (snake_case, UPPER_CASE or labels) -> the number */
+export function permission_bits(value: PermissionValue | null | undefined): number;
+type RoleLike = { rid?: string; id?: string | number; permissions: PermissionValue; is_default?: boolean | number };
+type OverwriteBits = { allow?: PermissionValue; deny?: PermissionValue };
+type OverwritesLike = { type?: string; id: string; allow?: PermissionValue; deny?: PermissionValue }[] | Map<string | number, OverwriteBits> | Record<string, OverwriteBits>;
+export function base_permissions(roles: RoleLike[], roleIds?: Iterable<string | number>, opts?: { is_owner?: boolean; is_member?: boolean }): number;
+/** the server's resolution: @everyone overwrite, the roles' (denies OR'd, then allows OR'd), then the member's own */
+export function channel_permissions(base: number, overwrites?: OverwritesLike | null, opts?: { everyone_id?: string | number | null; role_ids?: Iterable<string | number>; member?: string | OverwriteBits | null }): number;
+export function can_view_channel(base: number, bits: number): boolean;
+export function effective_channel_permissions(roles: RoleLike[], overwrites: OverwritesLike, opts?: { role_ids?: (string | number)[]; member_id?: string | null; is_owner?: boolean }): { allow: number; names: string[]; view: boolean; bits: number; server: number; server_names: string[] };
 export function nookara_id(user: { nookara_id?: string | number | null; velora_id?: string | number | null } | null | undefined): string | null;
 export function is_nookara_account(user: { kind?: string } | null | undefined): boolean;
 export function parse_address(address: string): [string, string];
