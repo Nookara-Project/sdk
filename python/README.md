@@ -198,6 +198,13 @@ Also `replace_channel_overwrites`, `remove_channel_overwrite`, the category vers
 (`ADD_REACTIONS` 1<<16 ... `USE_SOUNDBOARD` 1<<25, and `CHANGE_NICKNAME`, `MANAGE_NICKNAMES`, `CUSTOMIZE_PROFILE`).
 Roles carry `permission_names`; messages may carry `suppress_embeds`; channels carry `permission_overwrites` and
 `perms_synced`; the gateway sends `chat_perms_changed`.
+Renaming a category keeps its overwrites (`rename_category(name, new_name)`, or `set_layout(..., renames={"old": "new"})`).
+Moving a channel to another category no longer syncs it: it keeps its overwrites as its own until `sync_channel_overwrites`.
+Events: `chat_perms_changed`, `chat_message_pinned {server, channel, id, pinned}` (a pin for members without Read message
+history, whose replies come as `reply: {id, earlier: True}`, see `is_earlier_reply`), `chat_rtc_tracks_closed {room, tracks,
+reason}` and `chat_rtc_left {room, reason: "not_allowed"}` when a voice permission is taken away mid-call. Errors
+(`EMBER_PERMISSION_ERRORS`) include `cannot_grant`, `would_lock_you_out`, `no_voice_permission`, `track_kind_mismatch`,
+`missing_access` (bots) and `category_taken`.
 
 ### Account, payments, push and server requests
 

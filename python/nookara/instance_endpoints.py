@@ -1284,3 +1284,7 @@ class InstanceEndpoints:
     def delete_api_v1_servers_by_sid_categories_by_name_overwrites_by_type_by_id(self, *, sid, name, type, id, query=None, json=None, data=None, files=None, raw=False):
         """DELETE /api/v1/servers/:sid/categories/:name/overwrites/:type/:id."""
         return self.call('delete_api_v1_servers_by_sid_categories_by_name_overwrites_by_type_by_id', sid=sid, name=name, type=type, id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def put_api_v1_servers_by_sid_categories_by_name(self, *, sid, name, query=None, json=None, data=None, files=None, raw=False):
+        """PUT /api/v1/servers/:sid/categories/:name."""
+        return self.call('put_api_v1_servers_by_sid_categories_by_name', sid=sid, name=name, query=query, json=json, data=data, files=files, raw=raw)

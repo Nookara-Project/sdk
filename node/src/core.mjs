@@ -339,6 +339,13 @@ export const effective_channel_permissions = (roles, overwrites, { role_ids = []
   const allow = view ? bits & EMBER_CHANNEL_PERMISSIONS : 0;
   return { allow, names: channel_permission_names(allow), view, bits, server: base, server_names: role_permission_names(base) };
 };
+/** gateway events about channel permissions: chat_perms_changed, chat_message_pinned { server, channel, id, pinned },
+ *  chat_rtc_tracks_closed { room, tracks, reason }, chat_rtc_left { room, reason: 'not_allowed' } */
+export const EMBER_PERMISSION_EVENTS = Object.freeze(['chat_perms_changed', 'chat_message_pinned', 'chat_rtc_tracks_closed', 'chat_rtc_left']);
+/** error codes of the permission checks (APIError.error) */
+export const EMBER_PERMISSION_ERRORS = Object.freeze(['not_a_channel_permission', 'invalid_permissions', 'invalid_overwrite_type', 'cannot_grant', 'role_too_high', 'member_too_high', 'owner_not_affected', 'would_lock_you_out', 'role_not_found', 'member_not_found', 'category_not_found', 'category_taken', 'category_required', 'no_category', 'no_external_emojis', 'no_voice_permission', 'track_kind_mismatch', 'missing_access']);
+/** reply: { id, earlier: true } = it answers a message from before you could read the history (no text to quote) */
+export const is_earlier_reply = message => !!(message && message.reply && message.reply.earlier);
 // Mentions, channels and message links in Ember text (0.1.8, same as Python 0.9.12). Discord's format: <@id> pings a
 // person, <#cid> is a channel, <@&rid> a role, <:name:eid> a custom emoji; a plain "@name" is only text and pings nobody.
 // Ids: a Nookara account number (<@42>), or on an Ember server the member's id there (<@v:42>, <@l:3>, <@b:7>).
@@ -667,6 +674,11 @@ export class Homeserver {
     principal = principal || this.user?.id || this.account?.id || (await this.me()).user.id;
     return this.request('GET', `/api/v1/servers/${seg(sid)}/channels/${seg(cid)}/permissions/${seg(principal)}`);
   }
+  /** rename a category (it keeps its overwrites; its channels keep following it): { categories, channels }.
+   *  409 category_taken, 404 category_not_found, 400 category_required */
+  rename_category(sid, category, newName) { return this.request('PUT', `/api/v1/servers/${seg(sid)}/categories/${seg(category)}`, { json: { name: newName } }); }
+  /** order categories and place channels; renames: { old: new }. A moved channel keeps its own overwrites and stops following */
+  set_layout(sid, categories, { channels, renames } = {}) { return this.request('PUT', `/api/v1/servers/${seg(sid)}/layout`, { json: compact({ categories, channels, renames }) }); }
   /** GET /api/v1/permissions (no sign-in): { channel, role, channel_bits, all } */
   permission_table() { return this.request('GET', '/api/v1/permissions', { auth: false }); }
   /** a role's whole permission field from names or a number (full_permissions: true) */

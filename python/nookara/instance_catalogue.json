@@ -3919,5 +3919,22 @@
       }
     ],
     "group": "Channel permission overwrites"
+  },
+  {
+    "operationId": "put_api_v1_servers_by_sid_categories_by_name",
+    "method": "PUT",
+    "path": "/api/v1/servers/:sid/categories/:name",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "sid",
+        "optional": false
+      },
+      {
+        "name": "name",
+        "optional": false
+      }
+    ],
+    "group": "Channels"
   }
 ]

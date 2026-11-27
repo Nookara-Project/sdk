@@ -148,6 +148,16 @@ class LiveHomeservers(unittest.TestCase):
         finally:
             carol.remove_channel_overwrite(cid, 'member', me, sid=sid)
         self.assertIn('add_reactions', alice.effective_permissions(cid, sid=sid)['names'])
+        # a category rename keeps it all (and back again)
+        category = next(c['category'] for c in server['channels'] if c.get('category'))
+        renamed = carol.rename_category(category, category + ' sdk', sid=sid)
+        try:
+            self.assertIn(category + ' sdk', renamed['categories'])
+            with self.assertRaises(APIError) as ctx:
+                carol.rename_category('no such category sdk', 'x', sid=sid)
+            self.assertEqual(ctx.exception.error, 'category_not_found')
+        finally:
+            carol.rename_category(category + ' sdk', category, sid=sid)
 
     def test_errors_carry_codes(self):
         hs = Homeserver(HS_B, allow_insecure=True)

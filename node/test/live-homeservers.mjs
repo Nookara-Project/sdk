@@ -88,4 +88,12 @@ test('channel permission overwrites on b.test (carol sets one for alice)', { ski
     await carol.remove_channel_overwrite(sid, cid, 'member', me);
   }
   assert.ok((await alice.effective_permissions(sid, cid)).names.includes('add_reactions'));
+  const category = server.channels.find(c => c.category).category;
+  const renamed = await carol.rename_category(sid, category, `${category} sdk`);
+  try {
+    assert.ok(renamed.categories.includes(`${category} sdk`));
+    await assert.rejects(carol.rename_category(sid, 'no such category sdk', 'x'), e => e.error === 'category_not_found');
+  } finally {
+    await carol.rename_category(sid, `${category} sdk`, category);
+  }
 });

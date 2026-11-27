@@ -11,7 +11,8 @@ sys.path.insert(0, str(Path(__file__).parents[1]))
 sys.path.insert(0, str(Path(__file__).parent))
 from nookara import (EMBER_ALL_PERMISSIONS, EMBER_EVERYONE_DEFAULT, EMBER_MEMBER_DEFAULT, EMBER_PERMISSIONS as P,  # noqa: E402
                      Homeserver, base_permissions, can_view_channel, channel_permission_names, channel_permissions,
-                     effective_channel_permissions, ember_permission_bit, permission_bits, role_permission_names)
+                     effective_channel_permissions, ember_permission_bit, permission_bits, role_permission_names,
+                     EMBER_PERMISSION_ERRORS, EMBER_PERMISSION_EVENTS, is_earlier_reply)
 from test_homeserver import Handler  # noqa: E402
 
 
@@ -139,6 +140,25 @@ class RouteTests(unittest.TestCase):
         self.assertEqual(json.loads(Handler.seen[1][3]), {'allow': 0, 'deny': ['add_reactions']})
         self.assertEqual(json.loads(Handler.seen[-1][3]), {'permissions': ['kick_members', 'send_messages'], 'full_permissions': True})
         self.assertNotIn('Authorization', Handler.seen[-2][2])
+
+
+class FoldInTests(RouteTests):
+    def test_category_rename_layout_events(self):
+        Handler.seen.clear()
+        Handler.responses = {}
+        hs = Homeserver(self.url, 'T', allow_insecure=True)
+        hs.rename_category('Text Channels', 'Chat', sid='s1')
+        hs.set_layout(['Chat', 'Voice'], renames={'Voice Rooms': 'Voice'}, sid='s1')
+        self.assertEqual([(m, p) for m, p, _, _ in Handler.seen],
+                         [('PUT', '/api/v1/servers/s1/categories/Text%20Channels'), ('PUT', '/api/v1/servers/s1/layout')])
+        self.assertEqual(json.loads(Handler.seen[0][3]), {'name': 'Chat'})
+        self.assertEqual(json.loads(Handler.seen[1][3]), {'categories': ['Chat', 'Voice'], 'renames': {'Voice Rooms': 'Voice'}})
+        self.assertTrue(is_earlier_reply({'reply': {'id': '41', 'earlier': True}}))
+        self.assertFalse(is_earlier_reply({'reply': {'id': '41', 'body': 'hi'}}))
+        self.assertFalse(is_earlier_reply({'reply': None}))
+        self.assertIn('chat_message_pinned', EMBER_PERMISSION_EVENTS)
+        for code in ('track_kind_mismatch', 'no_voice_permission', 'missing_access', 'category_taken'):
+            self.assertIn(code, EMBER_PERMISSION_ERRORS)
 
 
 if __name__ == '__main__':

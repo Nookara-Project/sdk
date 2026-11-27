@@ -96,6 +96,8 @@ effective_channel_permissions(server.roles, channel.permission_overwrites, { rol
 
 Also `remove_channel_overwrite`, `replace_channel_overwrites`, `sync_channel_overwrites`, the `category_*` versions, `permission_table()`, `channel_permission_names`, `role_permission_names`, `permission_bits`, `base_permissions`, `channel_permissions`, `can_view_channel`, `CHANNEL_PERMISSION_NAMES` and `ROLE_PERMISSION_NAMES`. `EMBER_PERMISSIONS` has the new bits (`ADD_REACTIONS` ... `USE_SOUNDBOARD`).
 
+`rename_category(sid, name, newName)` and `set_layout(sid, categories, { renames })` rename a category, which keeps its overwrites. Moving a channel to another category no longer syncs it (it keeps its own overwrites until `sync_channel_overwrites`). Events are typed (`EmberPermissionEvent`: `chat_perms_changed`, `chat_message_pinned`, `chat_rtc_tracks_closed`, `chat_rtc_left` with `reason: 'not_allowed'`); a reply `{ id, earlier: true }` (see `is_earlier_reply`) answers a message from before you could read the history. Error codes: `EMBER_PERMISSION_ERRORS` (`cannot_grant`, `no_voice_permission`, `track_kind_mismatch`, `missing_access`, `category_taken`, ...).
+
 ### Friends and end-to-end encrypted DMs
 
 The same `social_*` methods work on a `Homeserver` and on Nookara's `Client` (`https://nookara.cc/api/v2`, for Nookara accounts): `social_friends()`, `social_add_friend('carol@b.example')`, `social_accept_friend(id)`, `social_remove_friend(id)`, `social_block(id)`, `social_profile(id)`, `social_keys(id)`, `social_dms()`, `social_start_dm(handles, { name, group })`, `social_add_dm_members(id, handles)`, `social_remove_dm_member()`, `social_rename_dm()`, `social_leave_dm()`, `social_read_dm()`, `social_rewrap()`, `social_report()`.

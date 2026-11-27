@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import http from 'node:http';
 import { createRequire } from 'node:module';
 import { createHash } from 'node:crypto';
-import { startAppLinkLogin, shown_name, personal_sticker_text, parse_personal_sticker, Client, APIError, ScopeError, TransportError, ROUTES, SCOPES, scope_mask, scope_names, has_scope, VERSION, ember_permission_mask, ember_permission_names, has_ember_permission, EMBER_PERMISSIONS, EMBER_ALL_PERMISSIONS, mention, channel_mention, role_mention, parse_mentions, mentions_user, plain_text, message_link, parse_message_link, Homeserver, nookara_id, is_nookara_account, parse_address, format_address, invite_link, parse_invite_link, pkce_pair, EMBER_EVERYONE_DEFAULT, EMBER_MEMBER_DEFAULT, CHANNEL_PERMISSION_NAMES, ROLE_PERMISSION_NAMES, channel_permission_names, role_permission_names, permission_bits, base_permissions, channel_permissions, can_view_channel, effective_channel_permissions } from '../dist/index.mjs';
+import { startAppLinkLogin, shown_name, personal_sticker_text, parse_personal_sticker, Client, APIError, ScopeError, TransportError, ROUTES, SCOPES, scope_mask, scope_names, has_scope, VERSION, ember_permission_mask, ember_permission_names, has_ember_permission, EMBER_PERMISSIONS, EMBER_ALL_PERMISSIONS, mention, channel_mention, role_mention, parse_mentions, mentions_user, plain_text, message_link, parse_message_link, Homeserver, nookara_id, is_nookara_account, parse_address, format_address, invite_link, parse_invite_link, pkce_pair, EMBER_EVERYONE_DEFAULT, EMBER_MEMBER_DEFAULT, CHANNEL_PERMISSION_NAMES, ROLE_PERMISSION_NAMES, channel_permission_names, role_permission_names, permission_bits, base_permissions, channel_permissions, can_view_channel, effective_channel_permissions, EMBER_PERMISSION_EVENTS, EMBER_PERMISSION_ERRORS, is_earlier_reply } from '../dist/index.mjs';
 
 let server, base, last;
 const STK = { sid: 's0123456789', name: 'wave', animated: false, url: 'https://nookara.cc/uploads/stickers/s0123456789.png', send: 'https://nookara.cc/uploads/stickers/s0123456789.png#wave', created_at: 1 };
@@ -522,4 +522,19 @@ test('channel permissions: from the API shapes, and the routes', async () => {
   assert.deepEqual(f.calls[1].body, { allow: 0, deny: ['add_reactions'] });
   assert.deepEqual(f.calls.at(-1).body, { permissions: ['kick_members'], full_permissions: true });
   assert.equal(f.calls.at(-2).auth, null);
+});
+
+test('category rename, layout renames, permission events and errors', async () => {
+  const f = fakeFetch({});
+  const hs = new Homeserver('http://hs.test', { accessToken: 'T', allowInsecure: true, fetch: f });
+  await hs.rename_category('s1', 'Text Channels', 'Chat');
+  await hs.set_layout('s1', ['Chat', 'Voice'], { renames: { 'Voice Rooms': 'Voice' } });
+  assert.deepEqual(f.calls.map(c => [c.method, c.path, c.body]), [
+    ['PUT', '/api/v1/servers/s1/categories/Text%20Channels', { name: 'Chat' }],
+    ['PUT', '/api/v1/servers/s1/layout', { categories: ['Chat', 'Voice'], renames: { 'Voice Rooms': 'Voice' } }]]);
+  assert.equal(is_earlier_reply({ reply: { id: '41', earlier: true } }), true);
+  assert.equal(is_earlier_reply({ reply: { id: '41' } }), false);
+  assert.equal(is_earlier_reply(null), false);
+  assert.ok(EMBER_PERMISSION_EVENTS.includes('chat_rtc_tracks_closed'));
+  for (const code of ['track_kind_mismatch', 'no_voice_permission', 'missing_access', 'category_taken']) assert.ok(EMBER_PERMISSION_ERRORS.includes(code), code);
 });

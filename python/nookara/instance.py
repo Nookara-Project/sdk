@@ -470,6 +470,24 @@ class Instance(InstanceEndpoints):
         return self.get_api_v1_servers_by_sid_channels_by_cid_permissions_by_principal(sid=sid or self.community_id(),
                                                                                        cid=cid, principal=principal)
 
+    def rename_category(self, category, new_name, *, sid=None):
+        """Rename a category: it keeps its overwrites and its channels keep following it. ``{categories, channels}``.
+        ``409 category_taken``, ``404 category_not_found``, ``400 category_required``."""
+        return self.put_api_v1_servers_by_sid_categories_by_name(sid=sid or self.community_id(), name=category,
+                                                                  json={'name': new_name})
+
+    def set_layout(self, categories, *, channels=None, renames=None, sid=None):
+        """Order the categories (``[name, ...]``) and place channels (``[{cid, category}]``). ``renames={"old": "new"}``
+        renames categories on the way. A channel moved to another category keeps the overwrites it had as its own and
+        stops following (no layout change makes a channel more visible): ``sync_channel_overwrites`` to follow the new one.
+        Channels you cannot manage stay where they are."""
+        body = {'categories': list(categories)}
+        if channels is not None:
+            body['channels'] = list(channels)
+        if renames:
+            body['renames'] = dict(renames)
+        return self.put_api_v1_servers_by_sid_layout(sid=sid or self.community_id(), json=body)
+
     def permission_table(self):
         """``GET /api/v1/permissions`` (no sign-in): ``{channel: {name: bit}, role: {name: bit}, channel_bits, all}``."""
         return self.get_api_v1_permissions()

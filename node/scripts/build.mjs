@@ -13,7 +13,7 @@ const core = fs.readFileSync(path.join(root, 'src/core.mjs'), 'utf8').replace('_
 
 fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
 fs.writeFileSync(path.join(root, 'dist/index.mjs'), head + core);
-const names = ['APIError', 'ScopeError', 'TransportError', 'Client', 'startAppLinkLogin', 'shown_name', 'personal_sticker_text', 'parse_personal_sticker', 'scope_mask', 'scope_names', 'has_scope', 'SCOPES', 'ROUTES', 'VERSION', 'ember_permission_mask', 'ember_permission_names', 'has_ember_permission', 'EMBER_PERMISSIONS', 'EMBER_PERMISSION_LABELS', 'EMBER_ALL_PERMISSIONS', 'EMBER_CHANNEL_PERMISSIONS', 'EMBER_EVERYONE_DEFAULT', 'mention', 'channel_mention', 'role_mention', 'parse_mentions', 'mentions_user', 'plain_text', 'message_link', 'parse_message_link', 'Homeserver', 'nookara_id', 'is_nookara_account', 'parse_address', 'format_address', 'invite_link', 'parse_invite_link', 'pkce_pair', 'discover_homeserver', 'EMBER_MEMBER_DEFAULT', 'CHANNEL_PERMISSION_NAMES', 'ROLE_PERMISSION_NAMES', 'channel_permission_names', 'role_permission_names', 'permission_bits', 'base_permissions', 'channel_permissions', 'can_view_channel', 'effective_channel_permissions'];
+const names = ['APIError', 'ScopeError', 'TransportError', 'Client', 'startAppLinkLogin', 'shown_name', 'personal_sticker_text', 'parse_personal_sticker', 'scope_mask', 'scope_names', 'has_scope', 'SCOPES', 'ROUTES', 'VERSION', 'ember_permission_mask', 'ember_permission_names', 'has_ember_permission', 'EMBER_PERMISSIONS', 'EMBER_PERMISSION_LABELS', 'EMBER_ALL_PERMISSIONS', 'EMBER_CHANNEL_PERMISSIONS', 'EMBER_EVERYONE_DEFAULT', 'mention', 'channel_mention', 'role_mention', 'parse_mentions', 'mentions_user', 'plain_text', 'message_link', 'parse_message_link', 'Homeserver', 'nookara_id', 'is_nookara_account', 'parse_address', 'format_address', 'invite_link', 'parse_invite_link', 'pkce_pair', 'discover_homeserver', 'EMBER_MEMBER_DEFAULT', 'CHANNEL_PERMISSION_NAMES', 'ROLE_PERMISSION_NAMES', 'channel_permission_names', 'role_permission_names', 'permission_bits', 'base_permissions', 'channel_permissions', 'can_view_channel', 'effective_channel_permissions', 'EMBER_PERMISSION_EVENTS', 'EMBER_PERMISSION_ERRORS', 'is_earlier_reply'];
 const cjs = (head + core).replace(/^export \{[^\n]*\n/m, '').replace(/^export (class|const|async function) /gm, '$1 ') + `module.exports = { ${names.join(', ')} };\n`;
 fs.writeFileSync(path.join(root, 'dist/index.cjs'), cjs);
 
@@ -164,6 +164,10 @@ export class Homeserver {
   permission_table(): Promise<{ channel: Record<string, number>; role: Record<string, number>; channel_bits: number; all: number }>;
   set_role_permissions(sid: string, rid: string, permissions: PermissionValue): Promise<any>;
   server(sid: string): Promise<any>;
+  /** rename a category (keeps its overwrites): 409 category_taken, 404 category_not_found, 400 category_required */
+  rename_category(sid: string, category: string, newName: string): Promise<{ categories: string[]; channels: any[] }>;
+  /** a moved channel keeps its own overwrites and stops following its category */
+  set_layout(sid: string, categories: string[], opts?: { channels?: { cid: string; category: string | null }[]; renames?: Record<string, string> }): Promise<any>;
   me(): Promise<any>;
   servers(): Promise<any[]>;
   resolve(address: string): Promise<{ sid: string; slug: string; address: string }>;
@@ -218,6 +222,20 @@ export class Homeserver {
   set_admin_server_limits(sid: string, opts?: { overrides?: unknown; note?: string }): Promise<any>;
 }
 export type PermissionValue = number | string | string[];
+/** a message's reply; earlier: true = from before you could read the history (no text) */
+export interface ReplyRef { id: string; earlier?: boolean; body?: string; author?: any }
+export interface ChatPermsChanged { type: 'chat_perms_changed'; server: string; channel?: string; category?: string }
+/** a pin, sent instead of the message to members without Read message history */
+export interface ChatMessagePinned { type: 'chat_message_pinned'; server: string; channel: string; id: string; pinned: boolean }
+/** Speak / Video / Stream taken away during a call */
+export interface ChatRtcTracksClosed { type: 'chat_rtc_tracks_closed'; room: string; tracks: string[]; reason: 'not_allowed' | string }
+/** reason 'not_allowed': Connect was taken away */
+export interface ChatRtcLeft { type: 'chat_rtc_left'; room: string; reason?: 'not_allowed' | 'voice_minutes' | string }
+export type EmberPermissionEvent = ChatPermsChanged | ChatMessagePinned | ChatRtcTracksClosed | ChatRtcLeft;
+export type EmberPermissionError = 'not_a_channel_permission' | 'invalid_permissions' | 'invalid_overwrite_type' | 'cannot_grant' | 'role_too_high' | 'member_too_high' | 'owner_not_affected' | 'would_lock_you_out' | 'role_not_found' | 'member_not_found' | 'category_not_found' | 'category_taken' | 'category_required' | 'no_category' | 'no_external_emojis' | 'no_voice_permission' | 'track_kind_mismatch' | 'missing_access';
+export const EMBER_PERMISSION_EVENTS: readonly EmberPermissionEvent['type'][];
+export const EMBER_PERMISSION_ERRORS: readonly EmberPermissionError[];
+export function is_earlier_reply(message: { reply?: ReplyRef | null } | null | undefined): boolean;
 export interface PermissionOverwrite { type: 'role' | 'member'; id: string; name?: string; everyone?: boolean; display_name?: string; allow: number; deny: number; allow_names?: string[]; deny_names?: string[] }
 export const EMBER_MEMBER_DEFAULT: number;
 /** the names overwrites take and show (send_messages, add_reactions, manage_permissions, ...) */

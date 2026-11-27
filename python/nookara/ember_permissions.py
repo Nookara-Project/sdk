@@ -211,6 +211,26 @@ def has_ember_permission(value, permission):
 
 # ── channel permission overwrites (PROTOCOL 6.5) ──
 
+# gateway events about channel permissions and what a member may see:
+#   chat_perms_changed {server, channel | category}   overwrites changed (fetch the channel views again)
+#   chat_message_pinned {server, channel, id, pinned} a pin, for members without Read message history (no message body)
+#   chat_rtc_tracks_closed {room, tracks, reason}      Speak / Video / Stream was taken away during a call ("not_allowed")
+#   chat_rtc_left {room, reason}                       reason "not_allowed": Connect was taken away, the call ended
+EMBER_PERMISSION_EVENTS = ("chat_perms_changed", "chat_message_pinned", "chat_rtc_tracks_closed", "chat_rtc_left")
+# error codes of the permission checks (APIError.error)
+EMBER_PERMISSION_ERRORS = ("not_a_channel_permission", "invalid_permissions", "invalid_overwrite_type", "cannot_grant",
+                           "role_too_high", "member_too_high", "owner_not_affected", "would_lock_you_out", "role_not_found",
+                           "member_not_found", "category_not_found", "category_taken", "category_required", "no_category",
+                           "no_external_emojis", "no_voice_permission", "track_kind_mismatch", "missing_access")
+
+
+def is_earlier_reply(message):
+    """True when a message's ``reply`` is ``{id, earlier: True}``: it answers a message from before you could read the
+    channel's history, so there is no text to quote (you lack Read message history)."""
+    reply = (message or {}).get("reply") if isinstance(message, dict) else None
+    return isinstance(reply, dict) and bool(reply.get("earlier"))
+
+
 def _names_of(bits, table):
     bits = _number(bits)
     return [name for name, bit in table.items() if bits & bit == bit]
