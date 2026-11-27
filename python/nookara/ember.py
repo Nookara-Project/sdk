@@ -14,17 +14,20 @@ from __future__ import annotations
 
 from ._origin import normalize_origin
 from .client import APIError, ScopeError, TransportError
-from .instance import Instance
+from .homeserver import Homeserver
 
 
 class Ember:
     """The Ember servers of one Nookara account."""
 
-    def __init__(self, nookara, *, sign=False, timeout=30, allow_insecure=False, instance_factory=None):
+    def __init__(self, nookara, *, sign=False, timeout=30, allow_insecure=False, instance_factory=None, home=None):
+        """``home``: a signed-in ``Homeserver`` whose account signs in to homeservers that host only their own accounts
+        (cross-homeserver sign-in). Without it the Nookara account itself is used for that (``nookara.cc``'s remote token)."""
         self.nookara = nookara
+        self.home = home
         self.sign = sign
         self.timeout, self.allow_insecure = timeout, allow_insecure
-        self._factory = instance_factory or (lambda url: Instance(url, timeout=timeout, allow_insecure=allow_insecure,
+        self._factory = instance_factory or (lambda url: Homeserver(url, timeout=timeout, allow_insecure=allow_insecure,
                                                                   nookara_url=nookara.base_url))
         self._instances = {}
 
@@ -51,15 +54,23 @@ class Ember:
         return self.nookara.ember_directory(q, page)
 
     def instance(self, url):
-        """A signed-in ``Instance`` for one server of the list (cached). Raises ``APIError`` / ``ScopeError`` /
-        ``ValueError`` (local-account servers cannot use a Nookara ticket)."""
+        """A signed-in ``Instance`` (a ``Homeserver``) for one server of the list (cached). Servers where Nookara accounts
+        sign in get a Nookara ticket; a homeserver that hosts only its own accounts gets the cross-homeserver sign-in
+        (with ``home``, or the Nookara account) when it lets other homeservers in. Raises ``APIError`` / ``ScopeError`` /
+        ``ValueError`` (a server that lets in neither)."""
         origin = normalize_origin(url, allow_insecure=self.allow_insecure)
         inst = self._instances.get(origin)
         if inst is None:
             inst = self._factory(origin)
-            if not getattr(inst, "uses_nookara_accounts", inst.accounts_mode != "local"):
+            nookara_here = getattr(inst, "uses_nookara_accounts", inst.accounts_mode != "local")
+            if nookara_here and self.home is None:
+                inst.login_with_nookara(self.nookara, sign=self.sign)
+            elif hasattr(inst, "sign_in_from") and (self.home is not None or getattr(inst, "accepts_remote", False)):
+                inst.sign_in_from(self.home or self.nookara, sign=self.sign)
+            elif nookara_here:
+                inst.login_with_nookara(self.nookara, sign=self.sign)
+            else:
                 raise ValueError(origin + " uses its own accounts; sign in with Instance.login()")
-            inst.login_with_nookara(self.nookara, sign=self.sign)
             self._instances[origin] = inst
         return inst
 

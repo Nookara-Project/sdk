@@ -246,7 +246,9 @@ for item in ember.communities():                  # one entry per saved server
 ember.add("https://chat.example")                # saved on the account, follows the person between devices
 ```
 
-Each item also has `communities`, every server you are in there (a homeserver hosts many);
+A homeserver that hosts only its own accounts (one that lets other homeservers in) gets the cross-homeserver
+sign-in instead of a Nookara ticket: as the Nookara account, or as `Ember(nookara, home=hs)`'s homeserver account
+(`Homeserver.sign_in_from(home)` does the same for one server). Each item also has `communities`, every server you are in there (a homeserver hosts many);
 `community` is the first of them. A server that is down, banned, in local-account mode, or where Chat was declined is
 reported in `error` (`unreachable`, `local_accounts`, `chat_scope_missing`, an API code);
 it never stops the others.
@@ -599,6 +601,9 @@ Homeservers (Ember protocol v2). Nothing was removed; old names keep working.
   `nookara_id` (then `velora_id`); new `uses_nookara_accounts`. 130 more generated instance methods
   (the v2 routes plus server profiles, moderation, timeouts, commands, limits, wake and more that were missing).
 - `Ember.communities()` items gain `communities` (every server joined on that homeserver).
+- `Ember` signs in to a homeserver that hosts only its own accounts with the cross-homeserver sign-in (as the Nookara
+  account, or `home=` a signed-in `Homeserver`) before reporting `local_accounts`; `Homeserver.sign_in_from(home)`,
+  `accepts_remote`.
 - Deprecated: `hosting_plans`, `create_hosting_server`, `buy_hosting_weeks`, `set_hosting_plan` (Nookara hosting
   is retired; they warn and still call the old routes).
 

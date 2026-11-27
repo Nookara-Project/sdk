@@ -572,6 +572,18 @@ export class Homeserver {
     return t;
   }
 
+  /** Nookara accounts sign in here with a ticket (accounts_mode nookara / velora, or accounts.nookara_identity) */
+  async uses_nookara_accounts() { const d = await this.discovered(); return ['nookara', 'velora'].includes(d.accounts_mode) || !!d.accounts?.nookara_identity; }
+  /** accounts of other homeservers may sign in here */
+  async accepts_remote() { const d = await this.discovered(); const m = d.accounts?.remote_accounts?.mode || d.federation?.accepts_remote; return !!m && m !== 'none'; }
+  /** sign in with whatever home can prove: Nookara's Client uses a ticket where Nookara accounts sign in, else (and for a
+   *  signed-in Homeserver) the cross-homeserver sign-in. Throws (error 'local_accounts') when this homeserver lets neither in */
+  async sign_in_from(home) {
+    if (home instanceof Client && await this.uses_nookara_accounts()) return this.login_with_nookara(home);
+    if (!(await this.accepts_remote())) { const e = new Error(`${this.url} uses its own accounts and lets no other homeserver in; sign in with start_login()`); e.error = 'local_accounts'; throw e; }
+    return this.login_remote(home);
+  }
+
   // ── servers ──
   me() { return this.request('GET', '/api/v1/me'); }
   servers() { return this.request('GET', '/api/v1/servers').then(d => d.servers); }

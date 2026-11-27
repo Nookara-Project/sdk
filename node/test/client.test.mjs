@@ -423,3 +423,24 @@ test('social api on Homeserver and Client, admin and account routes', async () =
     'POST /api/v2/servers/s1/tier', 'POST /api/v2/account/payments/link', 'GET /api/v1/servers/resolve?address=cabin%40b.test']);
   assert.equal(g.calls.at(-1).auth, null);
 });
+
+test('homeserver: sign_in_from picks a ticket or the cross-homeserver sign-in', async () => {
+  const own = { ...HS_DOC, accounts_mode: 'local', accounts: { hosts_accounts: true, remote_accounts: { mode: 'all' } } };
+  const f = fakeFetch({
+    'GET /.well-known/ember': [200, own],
+    'POST /api/v2/auth/remote-token': [200, { token: 'JWT' }],
+    'POST /api/v2/auth/remote': [200, { access_token: 'RA', refresh_token: 'RR', account: { remote: true } }],
+    'POST /bonfire/instance-token': [200, { token: 'TICKET' }],
+    'POST /api/v1/auth/nookara': [200, { session: 'S', user: { id: 'v:2' } }],
+  });
+  const nk = new Client('NK', { baseUrl: 'http://nk.test', allowInsecure: true, fetch: f });
+  const b = new Homeserver('http://b.test', { allowInsecure: true, fetch: f });
+  await b.sign_in_from(nk);
+  assert.equal(b.accessToken, 'RA');
+  assert.ok(!f.calls.some(c => c.path === '/api/v1/auth/nookara'));
+  const n = new Homeserver('http://n.test', { allowInsecure: true, fetch: f, discovery: { ...own, accounts: { nookara_identity: true } } });
+  await n.sign_in_from(nk);
+  assert.equal(n.accessToken, 'S');
+  const closed = new Homeserver('http://c.test', { allowInsecure: true, fetch: f, discovery: { ...own, accounts: { remote_accounts: { mode: 'none' } } } });
+  await assert.rejects(closed.sign_in_from(nk), e => e.error === 'local_accounts');
+});

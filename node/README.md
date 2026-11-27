@@ -73,6 +73,7 @@ await again.join(sid);
 ```
 
 - **Another homeserver's account:** `other.login_remote(hs)` gets a token from your home made for `other` and exchanges it there (a Nookara `Client` works as the home for a Nookara account). Wait `retry_after` after `429 homeserver_rate_limited`.
+- **Whichever works:** `hs.sign_in_from(home)` uses a Nookara ticket where Nookara accounts sign in, else the cross-homeserver sign-in (b.test-style homeservers that host only their own accounts), and throws `error: 'local_accounts'` when neither is allowed.
 - **Nookara accounts:** `hs.login_with_nookara(nookaraClient)` (needs Chat) uses `/api/v1/auth/nookara`, and the old `/api/v1/auth/velora` on older servers.
 - **Addresses and invites:** `parse_address`, `format_address`, `invite_link(discovery, slug, code)` (`https://<domain>/i/<slug>/<code>`), `hs.invite(slug, code)` (what the link shows) and `parse_invite_link(url)` for every link form, old ones included.
 - **Renamed fields:** user objects carry `nookara_id` next to `velora_id`, and a Nookara account's `kind` is `"velora"` or `"nookara"`: use `nookara_id(user)` and `is_nookara_account(user)`.
@@ -97,7 +98,7 @@ Guide: https://nookara.cc/guides/node-sdk. Every route: https://nookara.cc/guide
 
 Homeservers (Ember protocol v2). Nothing was removed.
 
-- `Homeserver`: discovery (`fromDomain` follows a delegation; `/.well-known/bonfire` fallback), OAuth with PKCE (`start_login`, `finish_login`, `exchange_code`), `refresh()` with rotating refresh tokens and one automatic refresh on a 401, `revoke()`, password `login()`, `login_with_nookara()`, cross-homeserver sign-in (`remote_token`, `login_remote`), servers by address (`resolve`, `join_address`, `invite`), account, payments, tiers, push, server requests and the admin API.
+- `Homeserver`: discovery (`fromDomain` follows a delegation; `/.well-known/bonfire` fallback), OAuth with PKCE (`start_login`, `finish_login`, `exchange_code`), `refresh()` with rotating refresh tokens and one automatic refresh on a 401, `revoke()`, password `login()`, `login_with_nookara()`, cross-homeserver sign-in (`remote_token`, `login_remote`, `sign_in_from`), servers by address (`resolve`, `join_address`, `invite`), account, payments, tiers, push, server requests and the admin API.
 - `social_*` on `Homeserver` and `Client`: friends across homeservers, profiles, nke1 key documents, DMs (start, groups, add / remove members, rename, leave, read, rewrap) and DM reports.
 - `Client`: `ember_discovery()`, `remote_token()`, `ember_payment_links()`, `remove_ember_payment_link()`, and route methods for Nookara's `/api/v2` social API, `/.well-known/ember`, the deny list, payment links and Sign in with Nookara (`post_oauth_token`, ...).
 - Helpers: `parse_address`, `format_address`, `invite_link`, `parse_invite_link`, `nookara_id`, `is_nookara_account`, `pkce_pair`, `discover_homeserver`.

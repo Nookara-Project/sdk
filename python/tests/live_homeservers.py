@@ -16,7 +16,7 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parents[1]))
-from nookara import APIError, Client, Homeserver, parse_invite_link  # noqa: E402
+from nookara import APIError, Client, Ember, Homeserver, parse_invite_link  # noqa: E402
 
 NOOKARA, HS_N, HS_B = 'http://localhost:3100', 'http://localhost:4101', 'http://localhost:4102'
 REDIRECT = 'http://localhost:5173/chat/auth/callback.html'
@@ -112,6 +112,16 @@ class LiveHomeservers(unittest.TestCase):
         hs.delete_invite(code)
         b = Homeserver(HS_B, allow_insecure=True)
         self.assertTrue(b.login_remote(nk)['account']['id'].startswith('v:'))
+
+    def test_ember_list_signs_in_to_an_own_accounts_homeserver(self):
+        nk = Client(nookara_token('alice'), base_url=NOOKARA, allow_insecure=True)
+        ember = Ember(nk, allow_insecure=True)
+        b = ember.instance(HS_B)                  # b.test hosts only its own accounts: remote sign-in as alice@nookara.cc
+        self.assertTrue(b.account['remote'])
+        n = ember.instance(HS_N)                  # the nookara.cc homeserver: a Nookara ticket
+        self.assertTrue(n.user['id'].startswith('v:'))
+        item = ember.communities([HS_B])[0]
+        self.assertIsNone(item['error'])
 
     def test_errors_carry_codes(self):
         hs = Homeserver(HS_B, allow_insecure=True)

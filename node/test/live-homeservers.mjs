@@ -60,5 +60,6 @@ test('a Nookara account: social api, the nookara.cc homeserver, invites', { skip
   assert.equal(parse_invite_link(info.url).slug, 'garden');
   await hsN.request('DELETE', `/api/v1/invites/${code}`);
   const b = new Homeserver(HS_B, { allowInsecure: true });
-  assert.ok((await b.login_remote(nk)).account.id.startsWith('v:'));
+  await b.sign_in_from(nk);                          // b.test hosts only its own accounts: the remote sign-in
+  assert.ok(b.account.id.startsWith('v:'));
 });

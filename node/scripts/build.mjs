@@ -146,6 +146,10 @@ export class Homeserver {
   remote_token(audience: string): Promise<{ token: string; expires_in: number }>;
   /** sign in here as an account of another homeserver (home: a signed-in Homeserver, or Nookara's Client) */
   login_remote(home: Homeserver | Client): Promise<HomeserverTokens>;
+  uses_nookara_accounts(): Promise<boolean>;
+  accepts_remote(): Promise<boolean>;
+  /** a Nookara ticket where Nookara accounts sign in, else the cross-homeserver sign-in; throws (error 'local_accounts') when neither works */
+  sign_in_from(home: Homeserver | Client): Promise<any>;
   me(): Promise<any>;
   servers(): Promise<any[]>;
   resolve(address: string): Promise<{ sid: string; slug: string; address: string }>;

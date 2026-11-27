@@ -304,6 +304,25 @@ class Homeserver(SocialAPI, Instance):
             token = home.remote_token(self.url)['token']
         return self._take(self.post_api_v2_auth_remote(json={'token': token}))
 
+    @property
+    def accepts_remote(self):
+        """True when accounts of other homeservers may sign in here (discovery ``accounts.remote_accounts.mode`` or
+        ``federation.accepts_remote`` is not ``none``)."""
+        info = self._discovered()
+        mode = ((info.get('accounts') or {}).get('remote_accounts') or {}).get('mode') or (info.get('federation') or {}).get('accepts_remote')
+        return mode not in (None, 'none')
+
+    def sign_in_from(self, home, *, sign=False):
+        """Sign in here with whatever ``home`` can prove: a Nookara ``Client`` uses a Nookara ticket where Nookara
+        accounts sign in, otherwise (a homeserver that hosts only its own accounts) the cross-homeserver sign-in;
+        a signed-in ``Homeserver`` always uses the cross-homeserver sign-in. Raises ``ValueError`` when neither works
+        here (the homeserver lets no other homeserver's accounts in)."""
+        if isinstance(home, Client) and self.uses_nookara_accounts:
+            return self.login_with_nookara(home, sign=sign)
+        if not self.accepts_remote:
+            raise ValueError(self.url + ' uses its own accounts and lets no other homeserver in; sign in with start_login()')
+        return self.login_remote(home)
+
     def login(self, username, password):
         """Password sign-in through ``/api/v1/auth/login`` (a 30-day session, no refresh token)."""
         result = super().login(username, password)

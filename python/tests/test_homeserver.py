@@ -11,7 +11,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 sys.path.insert(0, str(Path(__file__).parents[1]))
-from nookara import (APIError, Client, Homeserver, Instance, discover_homeserver, format_address, invite_link,  # noqa: E402
+from nookara import (APIError, Client, Ember, Homeserver, Instance, discover_homeserver, format_address, invite_link,  # noqa: E402
                      is_nookara_account, nookara_id, parse_address, parse_invite_link, pkce_pair)
 from nookara.instance import INSTANCE_OPERATIONS  # noqa: E402
 
@@ -281,6 +281,43 @@ class RouteTests(Base):
         nk.remove_ember_payment_link(3)
         self.assertEqual(Handler.seen[-1][:2], ('DELETE', '/ember/payment-links/3'))
         self.assertEqual(nk.ember_discovery()['software'], 'ember-server')
+
+
+class EmberRemoteTests(Base):
+    def setUp(self):
+        super().setUp()
+        own = dict(DISCOVERY, accounts={'hosts_accounts': True, 'registration': 'open', 'remote_accounts': {'mode': 'all'}})
+        Handler.responses.update({
+            ('GET', '/.well-known/ember'): (200, own),
+            ('GET', '/bonfire/instances'): (200, {'instances': [{'url': self.url}]}),
+            ('POST', '/api/v2/auth/remote-token'): (200, {'token': 'JWT', 'expires_in': 3600}),
+            ('POST', '/api/v2/auth/remote'): (200, {'access_token': 'RA', 'refresh_token': 'RR', 'account': {'id': 'v:2@nookara.cc', 'remote': True}}),
+            ('GET', '/api/v1/servers'): (200, {'servers': [{'sid': 's1', 'address': 'cabin@b.test'}, {'sid': 's2', 'address': 'den@b.test'}]}),
+        })
+
+    def test_own_accounts_homeserver_uses_the_remote_sign_in(self):
+        nk = Client('NK', base_url=self.url, allow_insecure=True)
+        item = Ember(nk, allow_insecure=True).communities()[0]
+        self.assertIsNone(item['error'])
+        self.assertEqual([c['sid'] for c in item['communities']], ['s1', 's2'])
+        paths = [(m, p, h.get('Authorization')) for m, p, h, _ in Handler.seen]
+        self.assertIn(('POST', '/api/v2/auth/remote-token', 'Bearer NK'), paths)
+        self.assertIn(('GET', '/api/v1/servers', 'Bearer RA'), paths)
+        self.assertNotIn('/api/v1/auth/nookara', [p for _, p, _ in paths])
+
+    def test_a_homeserver_account_as_home(self):
+        nk = Client('NK', base_url=self.url, allow_insecure=True)
+        home = Homeserver(self.url, 'HOME', allow_insecure=True)
+        Ember(nk, allow_insecure=True, home=home).communities()
+        self.assertIn(('POST', '/api/v2/auth/remote-token', 'Bearer HOME'), [(m, p, h.get('Authorization')) for m, p, h, _ in Handler.seen])
+
+    def test_no_remote_accounts_is_still_local_accounts(self):
+        Handler.responses[('GET', '/.well-known/ember')] = (200, dict(DISCOVERY, accounts={'hosts_accounts': True, 'remote_accounts': {'mode': 'none'}}))
+        nk = Client('NK', base_url=self.url, allow_insecure=True)
+        self.assertEqual(Ember(nk, allow_insecure=True).communities()[0]['error'], 'local_accounts')
+        hs = Homeserver(self.url, allow_insecure=True)
+        with self.assertRaises(ValueError):
+            hs.sign_in_from(nk)
 
 
 if __name__ == '__main__':
