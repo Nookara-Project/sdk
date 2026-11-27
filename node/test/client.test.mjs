@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import http from 'node:http';
 import { createRequire } from 'node:module';
 import { createHash } from 'node:crypto';
-import { startAppLinkLogin, shown_name, personal_sticker_text, parse_personal_sticker, Client, APIError, ScopeError, TransportError, ROUTES, SCOPES, scope_mask, scope_names, has_scope, VERSION, ember_permission_mask, ember_permission_names, has_ember_permission, EMBER_PERMISSIONS, EMBER_ALL_PERMISSIONS, mention, channel_mention, role_mention, parse_mentions, mentions_user, plain_text, message_link, parse_message_link } from '../dist/index.mjs';
+import { startAppLinkLogin, shown_name, personal_sticker_text, parse_personal_sticker, Client, APIError, ScopeError, TransportError, ROUTES, SCOPES, scope_mask, scope_names, has_scope, VERSION, ember_permission_mask, ember_permission_names, has_ember_permission, EMBER_PERMISSIONS, EMBER_ALL_PERMISSIONS, mention, channel_mention, role_mention, parse_mentions, mentions_user, plain_text, message_link, parse_message_link, Homeserver, nookara_id, is_nookara_account, parse_address, format_address, invite_link, parse_invite_link, pkce_pair } from '../dist/index.mjs';
 
 let server, base, last;
 const STK = { sid: 's0123456789', name: 'wave', animated: false, url: 'https://nookara.cc/uploads/stickers/s0123456789.png', send: 'https://nookara.cc/uploads/stickers/s0123456789.png#wave', created_at: 1 };
@@ -268,4 +268,158 @@ test('mentions: tokens, plain text and message links', async () => {
   await c.link_info(SID, CID).catch(() => null);
   assert.equal(last.url, `/chat/link-info/${SID}/${CID}`);
   assert.ok('get_chat_link_info_by_sid_by_cid' in ROUTES);
+});
+
+// ── homeservers (0.2.0) ──
+// a scripted fetch: (method, path) -> [status, body] or a list used in turn; every call is recorded
+const fakeFetch = (routes) => {
+  const calls = [];
+  const fn = async (url, init) => {
+    const u = new URL(url);
+    const key = `${init.method} ${u.pathname}`;
+    calls.push({ method: init.method, path: u.pathname + u.search, auth: init.headers.Authorization || null, body: typeof init.body === 'string' ? JSON.parse(init.body) : init.body ?? null });
+    let r = routes[key] ?? [200, { ok: true }];
+    if (Array.isArray(r[0])) r = r.length > 1 ? r.shift() : r[0];
+    const [status, body] = typeof r === 'function' ? r(init) : r;
+    return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+  };
+  fn.calls = calls;
+  return fn;
+};
+const HS_DOC = { software: 'ember-server', protocol: 1, protocol_version: 2, homeserver: { domain: 'b.test' }, invites: { url_base: 'https://b.test/i/' }, login: { authorize_url: 'http://hs.test/login' }, communities: [{ sid: 's1', slug: 'cabin', address: 'cabin@b.test' }] };
+
+test('homeserver helpers: addresses, invite links, renamed fields, pkce', async () => {
+  assert.deepEqual(parse_address('Camp-Fire@Chat.Example'), ['camp-fire', 'chat.example']);
+  assert.equal(format_address('garden', 'nookara.cc'), 'garden@nookara.cc');
+  for (const bad of ['garden', 'a@b.test', 'ab--cd@b.test', 'x@y@z', null]) assert.throws(() => parse_address(bad));
+  assert.equal(invite_link('https://b.test/i/', 'cabin', 'K7'), 'https://b.test/i/cabin/K7');
+  assert.equal(invite_link(HS_DOC, 'cabin', 'K7'), 'https://b.test/i/cabin/K7');
+  assert.equal(invite_link('https://b.test', 'cabin', 'K7'), 'https://b.test/i/cabin/K7');
+  assert.deepEqual(parse_invite_link('https://b.test/i/cabin/K7'), { origin: 'https://b.test', slug: 'cabin', code: 'K7', address: 'cabin@b.test', instance: null });
+  assert.equal(parse_invite_link('web+ember:invite?address=cabin@b.test&code=K7').address, 'cabin@b.test');
+  assert.equal(parse_invite_link('https://nookara.cc/chat#/i/cabin%40b.test/K7').code, 'K7');
+  assert.deepEqual(parse_invite_link('https://nookara.cc/chat#/i/https%3A%2F%2Fchat.ikelene.net/invite/abc'), { origin: null, slug: null, code: 'abc', address: null, instance: 'https://chat.ikelene.net' });
+  assert.equal(parse_invite_link('https://b.test/elsewhere'), null);
+  assert.equal(nookara_id({ nookara_id: '5', velora_id: '5' }), '5');
+  assert.equal(nookara_id({ velora_id: 7 }), '7');
+  assert.equal(nookara_id({ id: 'l:3' }), null);
+  assert.ok(is_nookara_account({ kind: 'velora' }) && is_nookara_account({ kind: 'nookara' }) && !is_nookara_account({ kind: 'local' }));
+  const { verifier, challenge } = await pkce_pair();
+  assert.equal(challenge, createHash('sha256').update(verifier).digest('base64url'));
+});
+
+test('homeserver: discovery, delegation and the bonfire fallback', async () => {
+  let f = fakeFetch({ 'GET /.well-known/ember': [[200, { homeserver: 'http://hs.test' }], [200, HS_DOC]] });
+  const hs = await Homeserver.fromDomain('http://nookara.test', { allowInsecure: true, fetch: f });
+  assert.equal(hs.url, 'http://hs.test');
+  assert.equal(await hs.domain(), 'b.test');
+  assert.equal(await hs.protocol_version(), 2);
+  assert.equal(await hs.invite_link('cabin', 'K7'), 'https://b.test/i/cabin/K7');
+  assert.deepEqual(f.calls.map(c => c.path), ['/.well-known/ember', '/.well-known/ember']);
+  f = fakeFetch({ 'GET /.well-known/ember': [404, { error: 'not_found' }], 'GET /.well-known/bonfire': [200, { software: 'bonfire-server', accounts_mode: 'velora' }] });
+  const old = new Homeserver('http://old.test', { allowInsecure: true, fetch: f });
+  assert.equal((await old.discover()).software, 'bonfire-server');
+  assert.equal(await old.protocol_version(), 1);
+});
+
+test('homeserver: oauth with pkce, rotating refresh on a 401, revoke', async () => {
+  let n = 0;
+  const f = fakeFetch({
+    'GET /.well-known/ember': [200, HS_DOC],
+    'POST /api/v2/auth/token': () => [200, { access_token: `A${++n}`, refresh_token: `R${n}`, expires_in: 3600, account: { handle: 'carol@b.test' } }],
+    'GET /api/v2/social/friends': [[401, { error: 'invalid_session' }], [200, { friends: [] }]],
+  });
+  const stored = [];
+  const hs = new Homeserver('http://hs.test', { allowInsecure: true, fetch: f, onTokens: t => stored.push(t) });
+  const login = await hs.start_login('http://localhost:5173/chat/auth/callback.html', { login_hint: 'carol' });
+  const q = new URL(login.url).searchParams;
+  assert.equal(new URL(login.url).pathname, '/login');
+  assert.deepEqual([q.get('client_id'), q.get('code_challenge_method'), q.get('login_hint')], ['ember', 'S256', 'carol']);
+  assert.equal(q.get('code_challenge'), createHash('sha256').update(login.verifier).digest('base64url'));
+  await assert.rejects(hs.finish_login(login, `${login.redirect_uri}?code=c&state=other`), /another sign-in/);
+  await assert.rejects(hs.finish_login(login, `${login.redirect_uri}?error=access_denied&state=${login.state}`), e => e.error === 'access_denied');
+  await hs.finish_login(login, `http://localhost:5173/chat#/auth/callback?code=C0DE&state=${login.state}`);
+  const tok = f.calls.at(-1);
+  assert.deepEqual(tok.body, { grant_type: 'authorization_code', client_id: 'ember', code: 'C0DE', code_verifier: login.verifier, redirect_uri: login.redirect_uri });
+  assert.equal(tok.auth, null);
+  assert.deepEqual([hs.accessToken, hs.tokens.refresh_token, hs.account.handle, stored.length], ['A1', 'R1', 'carol@b.test', 1]);
+  assert.deepEqual(await hs.social_friends(), { friends: [] });
+  assert.deepEqual(f.calls.slice(-3).map(c => [c.method, c.path, c.auth]), [['GET', '/api/v2/social/friends', 'Bearer A1'], ['POST', '/api/v2/auth/token', null], ['GET', '/api/v2/social/friends', 'Bearer A2']]);
+  assert.equal(f.calls.at(-2).body.refresh_token, 'R1');
+  assert.equal(hs.tokens.refresh_token, 'R2');
+  await hs.revoke();
+  assert.deepEqual(f.calls.at(-1).body, { token: 'R2' });
+  assert.equal(hs.accessToken, null);
+});
+
+test('homeserver: cross-homeserver sign-in, nookara tickets with the velora fallback', async () => {
+  const f = fakeFetch({
+    'POST /api/v2/auth/remote-token': [200, { token: 'JWT', expires_in: 3600 }],
+    'POST /api/v2/auth/remote': [200, { access_token: 'RA', refresh_token: 'RR', account: { id: 'l:5@a.test', remote: true } }],
+    'POST /bonfire/instance-token': [200, { token: 'TICKET' }],
+    'POST /api/v1/auth/nookara': [404, { error: 'not_found' }],
+    'POST /api/v1/auth/velora': [200, { session: 'S', user: { id: 'v:2', velora_id: '2' } }],
+  });
+  const home = new Homeserver('http://a.test', { accessToken: 'HOME', allowInsecure: true, fetch: f });
+  const here = new Homeserver('http://b.test', { allowInsecure: true, fetch: f });
+  await here.login_remote(home);
+  assert.deepEqual(f.calls.slice(-2).map(c => [c.path, c.auth, c.body]), [['/api/v2/auth/remote-token', 'Bearer HOME', { audience: 'http://b.test' }], ['/api/v2/auth/remote', null, { token: 'JWT' }]]);
+  assert.ok(here.account.remote);
+  const nk = new Client('NK', { baseUrl: 'http://nk.test', allowInsecure: true, fetch: f });
+  await here.login_remote(nk);
+  assert.equal(f.calls.at(-2).auth, 'Bearer NK');
+  const hs = new Homeserver('http://hs.test', { allowInsecure: true, fetch: f });
+  await hs.login_with_nookara(nk);
+  assert.deepEqual(f.calls.slice(-3).map(c => c.path), ['/bonfire/instance-token', '/api/v1/auth/nookara', '/api/v1/auth/velora']);
+  assert.equal(hs.accessToken, 'S');
+});
+
+test('social api on Homeserver and Client, admin and account routes', async () => {
+  for (const make of [f => new Homeserver('http://hs.test', { accessToken: 'T', allowInsecure: true, fetch: f }), f => new Client('T', { baseUrl: 'http://hs.test', allowInsecure: true, fetch: f })]) {
+    const f = fakeFetch({});
+    const api = make(f);
+    await api.social_add_friend('carol@b.test', { message: 'hi' });
+    await api.social_accept_friend('l:5@b.test');
+    await api.social_block('l:5@b.test');
+    await api.social_keys('v:2@nookara.cc', { fresh: true });
+    await api.social_start_dm(['carol@b.test', 'dave@b.test'], { name: 'Trio' });
+    await api.social_add_dm_members('d1@b.test', 'erin@b.test');
+    await api.social_remove_dm_member('d1@b.test', 'l:9@b.test');
+    await api.social_lookup('alice');
+    assert.deepEqual(f.calls.map(c => `${c.method} ${c.path}`), [
+      'POST /api/v2/social/friends', 'POST /api/v2/social/friends/l%3A5%40b.test/accept', 'POST /api/v2/social/blocks/l%3A5%40b.test',
+      'GET /api/v2/social/keys/v%3A2%40nookara.cc?fresh=1', 'POST /api/v2/social/dms', 'POST /api/v2/social/dms/d1%40b.test/members',
+      'DELETE /api/v2/social/dms/d1%40b.test/members/l%3A9%40b.test', 'GET /api/v2/users/lookup?handle=alice']);
+    assert.deepEqual(f.calls[4].body, { members: ['carol@b.test', 'dave@b.test'], name: 'Trio' });
+    assert.deepEqual(f.calls[5].body, { members: ['erin@b.test'] });
+    assert.equal(f.calls.at(-1).auth, null);
+    assert.throws(() => api.social_add_friend());
+  }
+  const f = fakeFetch({ 'GET /ember/payment-links': [200, { links: [{ id: 3 }] }] });
+  const nk = new Client('T', { baseUrl: 'http://nk.test', allowInsecure: true, fetch: f });
+  assert.deepEqual(await nk.ember_payment_links(), [{ id: 3 }]);
+  await nk.remove_ember_payment_link(3);
+  await nk.ember_discovery();
+  assert.deepEqual(f.calls.map(c => `${c.method} ${c.path} ${c.auth}`), ['GET /ember/payment-links Bearer T', 'DELETE /ember/payment-links/3 Bearer T', 'GET /.well-known/ember null']);
+  for (const id of ['get_api_v2_social_friends', 'post_api_v2_social_dms_by_id_members', 'get_well_known_ember', 'post_oauth_token', 'get_ember_payment_links']) assert.ok(ROUTES[id], id);
+  const g = fakeFetch({});
+  const hs = new Homeserver('http://hs.test', { accessToken: 'T', allowInsecure: true, fetch: g });
+  await hs.create_registration_invite({ max_uses: 3 });
+  await hs.approve_account('l:7');
+  await hs.lift_hold('bad.example');
+  await hs.update_branding({ accent: '#112233' });
+  await hs.upload_branding('icon', ['i.png', new Uint8Array([1]), 'image/png']);
+  await hs.reject_server_request('r1', { reason: 'no' });
+  await hs.set_password('a long new password', { current_password: 'old password' });
+  await hs.add_pusher('app.id', 'key/1');
+  await hs.remove_pusher('key/1');
+  await hs.buy_tier('s1', 'plus');
+  await hs.link_payments({ return_to: 'https://nookara.cc/chat' });
+  await hs.resolve('cabin@b.test');
+  assert.deepEqual(g.calls.map(c => `${c.method} ${c.path}`), [
+    'POST /api/v2/homeserver/registration/invites', 'POST /api/v2/homeserver/registration/pending/l%3A7/approve',
+    'DELETE /api/v2/homeserver/federation/holds/bad.example', 'PATCH /api/v2/homeserver/branding', 'POST /api/v2/homeserver/branding/upload?kind=icon',
+    'POST /api/v2/homeserver/server-requests/r1/reject', 'POST /api/v2/account/password', 'POST /api/v2/pushers', 'DELETE /api/v2/pushers/key%2F1',
+    'POST /api/v2/servers/s1/tier', 'POST /api/v2/account/payments/link', 'GET /api/v1/servers/resolve?address=cabin%40b.test']);
+  assert.equal(g.calls.at(-1).auth, null);
 });

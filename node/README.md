@@ -51,11 +51,56 @@ Some routes only work for a website sign-in or one of Nookara's own apps, and th
 
 `APIError` has `status`, `error`, `payload` and `retry_after`. `ScopeError` means the person didn't allow a permission, so ask them to sign in again. `TransportError` means the network failed, and a failed write may already have reached the server. Nothing is retried for you, and redirects are refused so a token can't follow one somewhere else.
 
+## Homeservers
+
+Ember runs on **homeservers**: a server with a domain, its own accounts (`alice@chat.example`) and many servers, each with an address `slug@domain` (`garden@nookara.cc`). Its discovery document (`/.well-known/ember`) says `protocol_version: 2`. Nookara accounts live on the nookara.cc homeserver.
+
+```js
+import { Homeserver, Client, parse_invite_link } from 'nookara';
+
+const hs = await Homeserver.fromDomain('b.example');      // follows a delegating /.well-known/ember once
+
+// sign in on the homeserver's own page: OAuth 2.0 authorization code + PKCE (S256)
+const login = await hs.start_login('http://localhost:8765/auth/callback.html');
+console.log('Open', login.url);
+await hs.finish_login(login, callbackUrl);                  // the URL the browser came back to
+save(hs.tokens);                                            // access token (1 hour) + refresh token (60 days)
+
+const again = new Homeserver('https://b.example', { accessToken, refreshToken, onTokens: save });
+// a 401 refreshes once. Refresh tokens rotate: each refresh spends the old one, so keep the new pair from onTokens
+const { sid } = await again.resolve('cabin@b.example');
+await again.join(sid);
+```
+
+- **Another homeserver's account:** `other.login_remote(hs)` gets a token from your home made for `other` and exchanges it there (a Nookara `Client` works as the home for a Nookara account). Wait `retry_after` after `429 homeserver_rate_limited`.
+- **Nookara accounts:** `hs.login_with_nookara(nookaraClient)` (needs Chat) uses `/api/v1/auth/nookara`, and the old `/api/v1/auth/velora` on older servers.
+- **Addresses and invites:** `parse_address`, `format_address`, `invite_link(discovery, slug, code)` (`https://<domain>/i/<slug>/<code>`), `hs.invite(slug, code)` (what the link shows) and `parse_invite_link(url)` for every link form, old ones included.
+- **Renamed fields:** user objects carry `nookara_id` next to `velora_id`, and a Nookara account's `kind` is `"velora"` or `"nookara"`: use `nookara_id(user)` and `is_nookara_account(user)`.
+- **Account:** `logins()`, `link_login(id)`, `set_password()`, `remove_password()`, `payments()`, `link_payments()` (a Nookara account for payments only; buying a tier without one answers `402 nookara_link_required`), `tier(sid)`, `buy_tier(sid, tier)`, `server_limits(sid)` (with this month's voice minutes), `pushers()`, `add_pusher()`, `remove_pusher()`, `request_server()` where creating needs approval.
+- **Admin:** `registration()`, `create_registration_invite()`, `approve_account()` / `reject_account()`, `admin_accounts()`, `admin_server_requests()`, `approve_server_request()`, `federation()` (`held` / `throttled`), `lift_hold(domain)`, `reports()`, `branding()`, `update_branding()`, `upload_branding()`, `preview_branding()`, `homeserver_limits()`, `all_servers()`, `set_admin_server_limits()`.
+
+### Friends and end-to-end encrypted DMs
+
+The same `social_*` methods work on a `Homeserver` and on Nookara's `Client` (`https://nookara.cc/api/v2`, for Nookara accounts): `social_friends()`, `social_add_friend('carol@b.example')`, `social_accept_friend(id)`, `social_remove_friend(id)`, `social_block(id)`, `social_profile(id)`, `social_keys(id)`, `social_dms()`, `social_start_dm(handles, { name, group })`, `social_add_dm_members(id, handles)`, `social_remove_dm_member()`, `social_rename_dm()`, `social_leave_dm()`, `social_read_dm()`, `social_rewrap()`, `social_report()`.
+
+**DMs are end-to-end encrypted** (`nke1`): their messages are sealed envelopes your client makes and posts as `enc` on the DM's host, which refuses plain text. This package manages DMs and serves the key documents, but does not seal or open DM messages. A DM hosted elsewhere (`hosted_here: false`) is opened with `new Homeserver(dm.host_origin).login_remote(home)`.
+
+`test/live-homeservers.mjs` runs these against a local devstack.
+
 ## Not in this package yet
 
-The Python SDK also has sign-in helpers, websockets and the bot gateway, message signing, encrypted DMs and Ember instance clients. Here you bring a token you already have, and this package covers REST only. Staff routes are left out.
+The Python SDK also has sign-in helpers, websockets and the bot gateway, message signing, encrypted DMs (Nookara's own) and the full Ember instance client. Here you bring a token you already have (or sign in to a homeserver with `start_login`), and this package covers REST only. Staff routes are left out.
 
 Guide: https://nookara.cc/guides/node-sdk. Every route: https://nookara.cc/guides/velora-api
+
+## Changes in 0.2.0
+
+Homeservers (Ember protocol v2). Nothing was removed.
+
+- `Homeserver`: discovery (`fromDomain` follows a delegation; `/.well-known/bonfire` fallback), OAuth with PKCE (`start_login`, `finish_login`, `exchange_code`), `refresh()` with rotating refresh tokens and one automatic refresh on a 401, `revoke()`, password `login()`, `login_with_nookara()`, cross-homeserver sign-in (`remote_token`, `login_remote`), servers by address (`resolve`, `join_address`, `invite`), account, payments, tiers, push, server requests and the admin API.
+- `social_*` on `Homeserver` and `Client`: friends across homeservers, profiles, nke1 key documents, DMs (start, groups, add / remove members, rename, leave, read, rewrap) and DM reports.
+- `Client`: `ember_discovery()`, `remote_token()`, `ember_payment_links()`, `remove_ember_payment_link()`, and route methods for Nookara's `/api/v2` social API, `/.well-known/ember`, the deny list, payment links and Sign in with Nookara (`post_oauth_token`, ...).
+- Helpers: `parse_address`, `format_address`, `invite_link`, `parse_invite_link`, `nookara_id`, `is_nookara_account`, `pkce_pair`, `discover_homeserver`.
 
 ## Changes in 0.1.8
 

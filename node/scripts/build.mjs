@@ -13,7 +13,7 @@ const core = fs.readFileSync(path.join(root, 'src/core.mjs'), 'utf8').replace('_
 
 fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
 fs.writeFileSync(path.join(root, 'dist/index.mjs'), head + core);
-const names = ['APIError', 'ScopeError', 'TransportError', 'Client', 'startAppLinkLogin', 'shown_name', 'personal_sticker_text', 'parse_personal_sticker', 'scope_mask', 'scope_names', 'has_scope', 'SCOPES', 'ROUTES', 'VERSION', 'ember_permission_mask', 'ember_permission_names', 'has_ember_permission', 'EMBER_PERMISSIONS', 'EMBER_PERMISSION_LABELS', 'EMBER_ALL_PERMISSIONS', 'EMBER_CHANNEL_PERMISSIONS', 'EMBER_EVERYONE_DEFAULT', 'mention', 'channel_mention', 'role_mention', 'parse_mentions', 'mentions_user', 'plain_text', 'message_link', 'parse_message_link'];
+const names = ['APIError', 'ScopeError', 'TransportError', 'Client', 'startAppLinkLogin', 'shown_name', 'personal_sticker_text', 'parse_personal_sticker', 'scope_mask', 'scope_names', 'has_scope', 'SCOPES', 'ROUTES', 'VERSION', 'ember_permission_mask', 'ember_permission_names', 'has_ember_permission', 'EMBER_PERMISSIONS', 'EMBER_PERMISSION_LABELS', 'EMBER_ALL_PERMISSIONS', 'EMBER_CHANNEL_PERMISSIONS', 'EMBER_EVERYONE_DEFAULT', 'mention', 'channel_mention', 'role_mention', 'parse_mentions', 'mentions_user', 'plain_text', 'message_link', 'parse_message_link', 'Homeserver', 'nookara_id', 'is_nookara_account', 'parse_address', 'format_address', 'invite_link', 'parse_invite_link', 'pkce_pair', 'discover_homeserver'];
 const cjs = (head + core).replace(/^export \{[^\n]*\n/m, '').replace(/^export (class|const|async function) /gm, '$1 ') + `module.exports = { ${names.join(', ')} };\n`;
 fs.writeFileSync(path.join(root, 'dist/index.cjs'), cjs);
 
@@ -81,8 +81,142 @@ export function plain_text(text: string | null | undefined, lookups?: { users?: 
 /** a link to a channel or one message that Ember opens in place */
 export function message_link(sid: string, cid: string, messageId?: string | number | bigint | null, options?: { instance?: string | null; base?: string }): string;
 export function parse_message_link(url: string): { instance: string | null; sid: string; cid: string; message_id: string | null } | null;
+export interface DmMember { id: string; handle: string | null; display_name: string | null; avatar_url: string | null }
+/** a DM (PROTOCOL 4c.4). e2ee is always true: messages are sealed nke1 envelopes your client makes and opens */
+export interface Dm { id: string; host: string; host_origin: string; hosted_here: boolean; group: boolean; name: string | null; owner: string | null; sid: string; channel: string; members: DmMember[]; created_at: number; updated_at: number; last_message_id: string | null; unread: number; mention: boolean; e2ee: boolean }
+export interface FriendEntry extends DmMember { since: number; message?: string; presence?: { status: string } }
+/** friends, profiles, keys, end-to-end encrypted DMs and reports across homeservers: on Homeserver and on Nookara's Client (/api/v2) */
+export interface SocialAPI {
+  /** find an account of that server by handle (public) */
+  social_lookup(handle: string): Promise<DmMember>;
+  social_friends(): Promise<{ friends: FriendEntry[]; incoming: FriendEntry[]; outgoing: FriendEntry[]; blocked: FriendEntry[] }>;
+  /** handle: 'bob' or 'carol@b.example' (another homeserver works too) */
+  social_add_friend(handle?: string | null, opts?: { id?: string; message?: string }): Promise<{ status: 'pending' | 'friends'; friend: FriendEntry }>;
+  social_accept_friend(id: string): Promise<{ status: 'friends'; friend: FriendEntry }>;
+  social_remove_friend(id: string): Promise<any>;
+  social_block(id: string): Promise<any>;
+  social_unblock(id: string): Promise<any>;
+  social_profile(id: string): Promise<{ profile: Record<string, unknown> }>;
+  /** an nke1 key document: check owner, kids and clients_sig yourself before sealing to it */
+  social_keys(id: string, opts?: { fresh?: boolean }): Promise<any>;
+  social_dms(): Promise<{ dms: Dm[] }>;
+  social_dm(id: string): Promise<{ dm: Dm }>;
+  /** one other member: a two-person DM (an existing one comes back with created: false); more, or group: true, a group (10 at most) */
+  social_start_dm(members: string | string[], opts?: { member_ids?: string[]; name?: string; group?: boolean }): Promise<{ dm: Dm; created: boolean }>;
+  social_rename_dm(id: string, name: string): Promise<{ dm: Dm }>;
+  /** the group's owner adds people; they get what is sent from then on */
+  social_add_dm_members(id: string, members: string | string[], opts?: { member_ids?: string[] }): Promise<{ dm: Dm }>;
+  social_remove_dm_member(id: string, member: string): Promise<{ dm: Dm }>;
+  social_leave_dm(id: string): Promise<{ ok: true; hosted_here: boolean }>;
+  social_read_dm(id: string): Promise<{ dm: Dm }>;
+  social_rewrap_list(id: string, member: string, kid: string): Promise<{ member: string; kid: string; messages: string[]; more: boolean }>;
+  social_rewrap(id: string, member: string, kid: string, wraps: Record<string, { e: string; i: string; w: string }>): Promise<{ added: number; skipped: string[] }>;
+  social_e2ee_me(): Promise<any>;
+  /** report one DM message to the sender's homeserver with its revealed key */
+  social_report(message: { dm: string; id: string; from: string; envelope: unknown }, revealedKey: string, reason: string, opts?: { details?: string; context?: unknown[] }): Promise<{ ok: true; id: string; duplicate?: boolean }>;
+}
+export interface HomeserverTokens { access_token: string; refresh_token?: string; expires_in?: number; token_type?: string; account?: { id: string; username: string; domain: string; handle: string; display_name?: string; avatar_url?: string | null; remote?: boolean } }
+export interface HomeserverLogin { url: string; state: string; verifier: string; redirect_uri: string }
+export interface HomeserverOptions { accessToken?: string | null; refreshToken?: string | null; botToken?: string | null; clientId?: string; onTokens?: (tokens: HomeserverTokens) => void; allowInsecure?: boolean; timeout?: number; fetch?: typeof fetch; discovery?: any }
+/** an Ember homeserver (protocol_version 2): its own accounts and many servers (slug@domain) */
+export interface Homeserver extends SocialAPI {}
+export class Homeserver {
+  constructor(url: string, options?: HomeserverOptions);
+  /** the homeserver of a domain, following a delegating /.well-known/ember once */
+  static fromDomain(domain: string, options?: HomeserverOptions): Promise<Homeserver>;
+  url: string; info: any; account: HomeserverTokens['account'] | null; user: any; expiresAt: number | null;
+  readonly accessToken: string | null;
+  readonly tokens: { access_token: string | null; refresh_token: string | null; expires_at: number | null };
+  /** a 401 with a refresh token refreshes once and retries */
+  request(method: string, path: string, options?: CallArgs & { auth?: boolean }): Promise<any>;
+  discover(): Promise<any>;
+  protocol_version(): Promise<number>;
+  domain(): Promise<string>;
+  address(slug: string): Promise<string>;
+  invite_link(slug: string, code: string): Promise<string>;
+  /** OAuth with PKCE: open .url in a browser, then finish_login(login, callbackUrl) */
+  start_login(redirectUri: string, opts?: { login_hint?: string; prompt?: string; state?: string }): Promise<HomeserverLogin>;
+  finish_login(login: HomeserverLogin, callbackUrl?: string | null, opts?: { code?: string }): Promise<HomeserverTokens>;
+  exchange_code(code: string, codeVerifier: string, redirectUri: string): Promise<HomeserverTokens>;
+  /** refresh tokens rotate: each refresh spends the old one */
+  refresh(): Promise<HomeserverTokens>;
+  revoke(token?: string | null): Promise<{ ok: true }>;
+  login(username: string, password: string): Promise<{ session: string; user: any }>;
+  login_with_nookara(nookara: Client): Promise<{ session: string; user: any }>;
+  remote_token(audience: string): Promise<{ token: string; expires_in: number }>;
+  /** sign in here as an account of another homeserver (home: a signed-in Homeserver, or Nookara's Client) */
+  login_remote(home: Homeserver | Client): Promise<HomeserverTokens>;
+  me(): Promise<any>;
+  servers(): Promise<any[]>;
+  resolve(address: string): Promise<{ sid: string; slug: string; address: string }>;
+  invite(slug: string, code?: string | null): Promise<{ server: any; code: string; url: string }>;
+  join(sid: string): Promise<any>;
+  join_invite(code: string): Promise<any>;
+  join_address(address: string, opts?: { code?: string }): Promise<any>;
+  messages(cid: string, opts?: { before?: string; after?: string; limit?: number }): Promise<any>;
+  send_message(cid: string, message: string, opts?: { reply_to?: string; attachments?: unknown[] }): Promise<any>;
+  server_limits(sid: string): Promise<any>;
+  tier(sid: string): Promise<any>;
+  buy_tier(sid: string, tier: string): Promise<any>;
+  server_requests(): Promise<any>;
+  request_server(name: string, opts?: { slug?: string; description?: string; note?: string }): Promise<any>;
+  cancel_server_request(id: string): Promise<any>;
+  logins(): Promise<any>;
+  link_login(methodId: string, opts?: { return_to?: string }): Promise<{ url: string }>;
+  unlink_login(methodId: string): Promise<any>;
+  set_password(newPassword: string, opts?: { current_password?: string }): Promise<any>;
+  remove_password(opts?: { current_password?: string }): Promise<any>;
+  payments(): Promise<{ own_nookara_account: boolean; linked: boolean; nookara_id: string | null; linked_at: number | null; available: boolean }>;
+  link_payments(opts?: { return_to?: string }): Promise<{ url: string }>;
+  unlink_payments(): Promise<any>;
+  pushers(): Promise<any>;
+  add_pusher(appId: string, pushkey: string, opts?: { gateway_url?: string; device_name?: string; show_preview?: boolean }): Promise<any>;
+  remove_pusher(pushkey: string): Promise<any>;
+  admin_accounts(): Promise<any>;
+  update_admin_accounts(changes: Record<string, unknown>): Promise<any>;
+  registration(): Promise<any>;
+  create_registration_invite(opts?: { max_uses?: number; expires_in_hours?: number; note?: string }): Promise<any>;
+  delete_registration_invite(code: string): Promise<any>;
+  approve_account(id: string): Promise<any>;
+  reject_account(id: string): Promise<any>;
+  admin_server_requests(status?: string): Promise<any>;
+  approve_server_request(id: string, opts?: { name?: string }): Promise<any>;
+  reject_server_request(id: string, opts?: { reason?: string }): Promise<any>;
+  federation(): Promise<any>;
+  update_federation(changes: Record<string, unknown>): Promise<any>;
+  lift_hold(domain: string): Promise<any>;
+  rotate_signing_key(): Promise<any>;
+  reports(opts?: { status?: string; before?: string; limit?: number }): Promise<any>;
+  update_report(id: string, opts?: { status?: string; note?: string }): Promise<any>;
+  branding(): Promise<any>;
+  update_branding(changes: Record<string, unknown>): Promise<any>;
+  reset_branding(): Promise<any>;
+  upload_branding(kind: 'icon' | 'banner' | 'logo' | 'background' | 'font', file: Blob | [string, Uint8Array, string?]): Promise<any>;
+  preview_branding(branding: Record<string, unknown>, opts?: { page?: 'login' | 'message' }): Promise<{ url: string; expires_at: number; homeserver: any }>;
+  homeserver_limits(): Promise<any>;
+  update_homeserver_limits(opts?: { defaults?: unknown; tiers?: unknown }): Promise<any>;
+  all_servers(opts?: { limit?: number; before?: string }): Promise<{ servers: any[]; has_more: boolean }>;
+  admin_server_limits(sid: string): Promise<any>;
+  set_admin_server_limits(sid: string, opts?: { overrides?: unknown; note?: string }): Promise<any>;
+}
+export function nookara_id(user: { nookara_id?: string | number | null; velora_id?: string | number | null } | null | undefined): string | null;
+export function is_nookara_account(user: { kind?: string } | null | undefined): boolean;
+export function parse_address(address: string): [string, string];
+export function format_address(slug: string, domain: string): string;
+export function invite_link(urlBase: string | Record<string, any>, slug: string, code: string): string;
+export function parse_invite_link(url: string): { origin: string | null; slug: string | null; code: string | null; address: string | null; instance: string | null } | null;
+export function pkce_pair(): Promise<{ verifier: string; challenge: string }>;
+export function discover_homeserver(domainOrUrl: string, opts?: { allowInsecure?: boolean; fetch?: typeof fetch; timeout?: number }): Promise<{ origin: string; discovery: any }>;
+export interface Client extends SocialAPI {}
 export class Client {
   constructor(token?: string | null, options?: ClientOptions);
+  /** /.well-known/ember for the nookara.cc domain ({ homeserver: <origin>, protocol: 2, social, ... }) */
+  ember_discovery(): Promise<any>;
+  /** a cross-homeserver token (needs Chat) for one sign-in at audience */
+  remote_token(audience: string): Promise<{ token: string; expires_in: number }>;
+  /** homeserver accounts this Nookara account pays for */
+  ember_payment_links(): Promise<{ id: number; instance: string; account: string; handle: string; created_at: number }[]>;
+  remove_ember_payment_link(id: number | string): Promise<{ ok: true }>;
   /** what a link to a channel / message on a Nookara server is called (GET /chat/link-info/:sid/:cid) */
   link_info(sid: string, cid: string): Promise<{ server: { sid: string; name: string; icon: string | null }; channel: { cid: string; name: string } | null; joined: boolean }>;
   baseUrl: string;

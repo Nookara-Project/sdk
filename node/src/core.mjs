@@ -341,6 +341,300 @@ export const parse_message_link = url => {
   if (mid && !/^\d{1,20}$/.test(mid)) return null;
   return { instance, sid, cid, message_id: mid || null };
 };
+// ── Ember homeservers (0.2.0, same as Python 0.10.0) ──
+// A homeserver (protocol_version 2 in /.well-known/ember) has a domain, its own accounts (alice@chat.example) and many
+// servers, each with an address slug@domain. Sign-in happens on its own page (OAuth + PKCE); refresh tokens rotate.
+const SLUG = /^[a-z0-9](?:[a-z0-9-]{1,30}[a-z0-9])$/;
+const DOMAIN = /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*(?::\d{1,5})?$/;
+const compact = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v != null));
+const seg = v => safePart(v);
+const originOf = (url, allowInsecure) => {
+  let u;
+  try { u = new URL(String(url).includes('://') ? String(url) : `https://${url}`); } catch { throw new TypeError(`Not an address: ${url}`); }
+  if (!['https:', 'http:'].includes(u.protocol) || u.username || u.password) throw new TypeError('Use an HTTP(S) address without credentials');
+  if (u.protocol !== 'https:' && !allowInsecure) throw new TypeError('HTTPS required; allowInsecure is for local tests only');
+  return u.origin;
+};
+/** the Nookara account id of a user object (nookara_id, or the old velora_id), or null */
+export const nookara_id = user => { const v = user?.nookara_id ?? user?.velora_id; return v == null ? null : String(v); };
+/** a Nookara account on an Ember server: kind "nookara" or the stored old value "velora" */
+export const is_nookara_account = user => ['nookara', 'velora'].includes(user?.kind);
+/** 'camp-fire@chat.example' -> ['camp-fire', 'chat.example'] (throws for anything else) */
+export const parse_address = address => {
+  const [slug, domain, extra] = String(address ?? '').trim().toLowerCase().split('@');
+  if (extra !== undefined || !SLUG.test(slug || '') || slug.includes('--') || !DOMAIN.test(domain || '')) throw new TypeError(`Not a server address (slug@domain): ${address}`);
+  return [slug, domain];
+};
+export const format_address = (slug, domain) => parse_address(`${slug}@${domain}`).join('@');
+/** url_base (discovery invites.url_base, a discovery document, or an origin) + slug + '/' + code */
+export const invite_link = (urlBase, slug, code) => {
+  let base = typeof urlBase === 'object' && urlBase ? (urlBase.invites?.url_base || `https://${urlBase.homeserver?.domain}/i/`) : String(urlBase);
+  if (!base.endsWith('/i/')) base = base.replace(/\/+$/, '') + (base.replace(/\/+$/, '').endsWith('/i') ? '/' : '/i/');
+  if (!SLUG.test(String(slug)) || !/^[A-Za-z0-9_-]{1,64}$/.test(String(code))) throw new TypeError('Bad slug or invite code');
+  return `${base}${slug}/${code}`;
+};
+/** every invite link form -> { origin, slug, code, address, instance } (missing parts null), else null */
+export const parse_invite_link = url => {
+  const text = String(url ?? '').trim();
+  const out = (o = {}) => ({ origin: null, slug: null, code: null, address: null, instance: null, ...o });
+  if (text.startsWith('web+ember:')) {
+    const q = new URLSearchParams(text.split('?')[1] || '');
+    try { const [slug, domain] = parse_address(q.get('address')); return out({ slug, code: q.get('code'), address: `${slug}@${domain}` }); } catch { return null; }
+  }
+  let u;
+  try { u = new URL(text); } catch { return null; }
+  if (!['https:', 'http:'].includes(u.protocol)) return null;
+  const frag = decodeURIComponent(u.hash.slice(1));
+  if (frag.startsWith('/i/')) {
+    const rest = u.hash.slice(4).split('?')[0];
+    const old = /^(.+)\/invite\/([A-Za-z0-9_-]{1,64})$/.exec(rest);
+    if (old) { const inst = decodeURIComponent(old[1]); return out({ code: old[2], instance: inst.includes('://') ? inst : `https://${inst}` }); }
+    const i = rest.lastIndexOf('/');
+    try { const [slug, domain] = parse_address(decodeURIComponent(rest.slice(0, i))); return out({ slug, code: rest.slice(i + 1) || null, address: `${slug}@${domain}` }); } catch { return null; }
+  }
+  let m = /^\/i\/([a-z0-9-]{3,32})(?:\/([A-Za-z0-9_-]{1,64}))?\/?$/.exec(u.pathname);
+  if (m) return out({ origin: u.origin, slug: m[1], code: m[2] || null, address: `${m[1]}@${u.hostname}` });
+  m = /^\/invite\/([A-Za-z0-9_-]{1,64})\/?$/.exec(u.pathname);
+  return m ? out({ code: m[1], instance: u.origin }) : null;
+};
+/** { verifier, challenge } for OAuth with PKCE S256 */
+export async function pkce_pair() {
+  const { createHash, randomBytes } = await import('node:crypto');
+  const verifier = b64url(randomBytes(48));
+  return { verifier, challenge: b64url(createHash('sha256').update(verifier).digest()) };
+}
+const wellKnown = async (origin, opts) => {
+  const c = new Client(null, { baseUrl: origin, allowInsecure: opts.allowInsecure, fetch: opts.fetch, timeout: opts.timeout });
+  let doc = null;
+  try { doc = await c.request('GET', '/.well-known/ember', { auth: false }); } catch (e) { if (!(e instanceof APIError) || e.status !== 404) throw e; }
+  if (!doc || (doc.software && !['ember-server', 'bonfire-server'].includes(doc.software)) || (!doc.software && typeof doc.homeserver !== 'string')) doc = await c.request('GET', '/.well-known/bonfire', { auth: false });
+  return doc;
+};
+/** { origin, discovery } of a domain or URL, following one delegation ("homeserver": "<origin>") */
+export async function discover_homeserver(domainOrUrl, { allowInsecure = false, fetch: fetchFn = null, timeout = 30000 } = {}) {
+  let origin = originOf(domainOrUrl, allowInsecure);
+  let doc = await wellKnown(origin, { allowInsecure, fetch: fetchFn, timeout });
+  if (typeof doc?.homeserver === 'string') { origin = originOf(doc.homeserver, allowInsecure); doc = await wellKnown(origin, { allowInsecure, fetch: fetchFn, timeout }); }
+  return { origin, discovery: doc };
+}
+
+// friends, profiles, keys, end-to-end encrypted DMs and reports: the same on a Homeserver and on Nookara's Client (/api/v2)
+const SOCIAL = {
+  social_lookup(handle) { return this.request('GET', '/api/v2/users/lookup', { query: { handle }, auth: false }); },
+  social_friends() { return this.request('GET', '/api/v2/social/friends'); },
+  social_add_friend(handle, { id, message } = {}) {
+    if (!handle && !id) throw new TypeError('Pass a handle or { id }');
+    return this.request('POST', '/api/v2/social/friends', { json: compact({ handle, id, message }) });
+  },
+  social_accept_friend(id) { return this.request('POST', `/api/v2/social/friends/${seg(id)}/accept`); },
+  social_remove_friend(id) { return this.request('DELETE', `/api/v2/social/friends/${seg(id)}`); },
+  social_block(id) { return this.request('POST', `/api/v2/social/blocks/${seg(id)}`); },
+  social_unblock(id) { return this.request('DELETE', `/api/v2/social/blocks/${seg(id)}`); },
+  social_profile(id) { return this.request('GET', `/api/v2/social/profile/${seg(id)}`); },
+  social_keys(id, { fresh = false } = {}) { return this.request('GET', `/api/v2/social/keys/${seg(id)}`, { query: fresh ? { fresh: 1 } : undefined }); },
+  social_dms() { return this.request('GET', '/api/v2/social/dms'); },
+  social_dm(id) { return this.request('GET', `/api/v2/social/dms/${seg(id)}`); },
+  social_start_dm(members, { member_ids, name, group } = {}) {
+    return this.request('POST', '/api/v2/social/dms', { json: compact({ members: [].concat(members), member_ids, name, group }) });
+  },
+  social_rename_dm(id, name) { return this.request('PATCH', `/api/v2/social/dms/${seg(id)}`, { json: { name } }); },
+  social_add_dm_members(id, members, { member_ids } = {}) { return this.request('POST', `/api/v2/social/dms/${seg(id)}/members`, { json: compact({ members: [].concat(members), member_ids }) }); },
+  social_remove_dm_member(id, member) { return this.request('DELETE', `/api/v2/social/dms/${seg(id)}/members/${seg(member)}`); },
+  social_leave_dm(id) { return this.request('POST', `/api/v2/social/dms/${seg(id)}/leave`); },
+  social_read_dm(id) { return this.request('POST', `/api/v2/social/dms/${seg(id)}/read`); },
+  social_rewrap_list(id, member, kid) { return this.request('GET', `/api/v2/social/dms/${seg(id)}/rewrap`, { query: { member, kid } }); },
+  social_rewrap(id, member, kid, wraps) { return this.request('POST', `/api/v2/social/dms/${seg(id)}/rewrap`, { json: { member, kid, wraps } }); },
+  social_e2ee_me() { return this.request('GET', '/api/v2/social/e2ee/me'); },
+  social_report(message, revealedKey, reason, { details, context } = {}) {
+    return this.request('POST', '/api/v2/social/reports', { json: compact({ message, revealed_key: revealedKey, reason, details, context }) });
+  },
+};
+for (const [k, fn] of Object.entries(SOCIAL)) Client.prototype[k] = fn;
+Object.assign(Client.prototype, {
+  /** /.well-known/ember for the nookara.cc domain: { homeserver: <origin>, protocol: 2, push_gateway, denylist, jwks_uri, social } */
+  ember_discovery() { return this.request('GET', '/.well-known/ember', { auth: false }); },
+  /** a cross-homeserver token for one sign-in at audience (needs Chat) */
+  remote_token(audience) { return this.request('POST', '/api/v2/auth/remote-token', { json: { audience: originOf(audience, this.baseUrl.startsWith('http:')) } }); },
+  ember_payment_links() { return this.request('GET', '/ember/payment-links').then(d => d.links); },
+  remove_ember_payment_link(id) { return this.request('DELETE', `/ember/payment-links/${seg(id)}`); },
+});
+
+export class Homeserver {
+  /** url: the homeserver's origin. accessToken works on every /api/v1 and /api/v2 route; with refreshToken a 401 refreshes once. */
+  constructor(url, { accessToken = null, refreshToken = null, botToken = null, clientId = 'ember', onTokens = null, allowInsecure = false, timeout = 30000, fetch: fetchFn = null, discovery = null } = {}) {
+    this.url = originOf(url, allowInsecure);
+    this.allowInsecure = allowInsecure;
+    this.clientId = clientId;
+    this.onTokens = onTokens;
+    this.info = discovery;
+    this.account = null;
+    this.user = null;
+    this.expiresAt = null;
+    Object.defineProperty(this, 'refreshToken', { value: refreshToken, enumerable: false, writable: true });
+    Object.defineProperty(this, 'http', { value: new Client(botToken || accessToken, { baseUrl: this.url, authScheme: botToken ? 'Bot' : 'Bearer', allowInsecure, timeout, fetch: fetchFn }), enumerable: false });
+  }
+  /** the homeserver of a domain, following a delegating /.well-known/ember once */
+  static async fromDomain(domain, options = {}) {
+    const { origin, discovery } = await discover_homeserver(domain, options);
+    return new Homeserver(origin, { ...options, discovery });
+  }
+  get accessToken() { return this.http.authScheme === 'Bearer' ? this.http.token : null; }
+  /** { access_token, refresh_token, expires_at } to store (keep them secret) */
+  get tokens() { return { access_token: this.accessToken, refresh_token: this.refreshToken, expires_at: this.expiresAt }; }
+
+  async request(method, path, options = {}) {
+    try { return await this.http.request(method, path, options); } catch (e) {
+      if (!(e instanceof APIError) || e.status !== 401 || !this.refreshToken || path.startsWith('/api/v2/auth/') || options.auth === false) throw e;
+    }
+    await this.refresh();
+    return this.http.request(method, path, options);
+  }
+  /** /.well-known/ember (or /.well-known/bonfire): protocol_version, homeserver, communities, login, invites, social... */
+  async discover() {
+    let doc = null;
+    try { doc = await this.http.request('GET', '/.well-known/ember', { auth: false }); } catch (e) { if (!(e instanceof APIError) || e.status !== 404) throw e; }
+    if (!doc || !['ember-server', 'bonfire-server'].includes(doc.software)) doc = await this.http.request('GET', '/.well-known/bonfire', { auth: false });
+    if (!['ember-server', 'bonfire-server'].includes(doc?.software)) throw new TypeError('Not an Ember server');
+    this.info = doc;
+    return doc;
+  }
+  async discovered() { return this.info || this.discover(); }
+  async protocol_version() { const d = await this.discovered(); return Number(d.protocol_version || d.protocol || 1); }
+  async domain() { const d = await this.discovered(); return d.homeserver?.domain || new URL(this.url).hostname; }
+  async address(slug) { return format_address(slug, await this.domain()); }
+  async invite_link(slug, code) { return invite_link(await this.discovered(), slug, code); }
+
+  // ── sign-in (PROTOCOL 4a) ──
+  /** -> { url, state, verifier, redirect_uri }: open url in a browser, then finish_login(login, callbackUrl) */
+  async start_login(redirectUri, { login_hint, prompt, state } = {}) {
+    const { verifier, challenge } = await pkce_pair();
+    state = state || (await pkce_pair()).verifier.slice(0, 32);
+    const d = await this.discovered();
+    const authorize = d.login?.authorize_url || `${this.url}/login`;
+    const q = new URLSearchParams(compact({ response_type: 'code', client_id: this.clientId, redirect_uri: redirectUri, state, code_challenge: challenge, code_challenge_method: 'S256', login_hint, prompt }));
+    return { url: `${authorize}${authorize.includes('?') ? '&' : '?'}${q}`, state, verifier, redirect_uri: redirectUri };
+  }
+  /** swap the callback URL's code (query or #/auth/callback?...) for tokens, after checking state */
+  async finish_login(login, callbackUrl, { code } = {}) {
+    if (!code) {
+      const u = new URL(String(callbackUrl));
+      const q = new URLSearchParams(u.search || (u.hash.includes('?') ? u.hash.slice(u.hash.indexOf('?')) : ''));
+      if (q.get('state') !== login.state) throw new Error('The callback belongs to another sign-in (state does not match)');
+      if (q.get('error')) throw new APIError(400, { error: q.get('error'), error_description: q.get('error_description') });
+      code = q.get('code');
+      if (!code) throw new Error('No code in the callback URL');
+    }
+    return this.exchange_code(code, login.verifier, login.redirect_uri);
+  }
+  async exchange_code(code, codeVerifier, redirectUri) {
+    return this._take(await this.http.request('POST', '/api/v2/auth/token', { auth: false, json: { grant_type: 'authorization_code', client_id: this.clientId, code, code_verifier: codeVerifier, redirect_uri: redirectUri } }));
+  }
+  /** a new access token and a new refresh token (the old one is spent: refresh tokens rotate) */
+  async refresh() {
+    if (!this.refreshToken) throw new TypeError('No refresh token');
+    return this._take(await this.http.request('POST', '/api/v2/auth/token', { auth: false, json: { grant_type: 'refresh_token', client_id: this.clientId, refresh_token: this.refreshToken } }));
+  }
+  async revoke(token = null) {
+    const t = token || this.refreshToken || this.accessToken;
+    try { return await this.http.request('POST', '/api/v2/auth/revoke', { auth: false, json: { token: t } }); } finally { if (!token) { this.http.token = null; this.refreshToken = null; } }
+  }
+  /** password sign-in (/api/v1/auth/login): a 30-day session, no refresh token */
+  async login(username, password) {
+    const r = await this.http.request('POST', '/api/v1/auth/login', { auth: false, json: { username, password } });
+    this.http.token = r.session; this.user = r.user;
+    return r;
+  }
+  /** a Nookara account signs in with a ticket (needs Chat): /api/v1/auth/nookara, or the old /api/v1/auth/velora */
+  async login_with_nookara(nookara) {
+    const { token } = await nookara.request('POST', '/bonfire/instance-token', { json: { instance: this.url } });
+    let r;
+    try { r = await this.http.request('POST', '/api/v1/auth/nookara', { auth: false, json: { token } }); } catch (e) {
+      if (!(e instanceof APIError) || e.status !== 404) throw e;
+      r = await this.http.request('POST', '/api/v1/auth/velora', { auth: false, json: { token } });
+    }
+    this.http.token = r.session; this.user = r.user;
+    return r;
+  }
+  /** on your home: a cross-homeserver token for audience, good for one exchange */
+  remote_token(audience) { return this.request('POST', '/api/v2/auth/remote-token', { json: { audience: originOf(audience, this.allowInsecure) } }); }
+  /** sign in here as an account of another homeserver: home is a signed-in Homeserver, or Nookara's Client */
+  async login_remote(home) {
+    const { token } = await home.remote_token(this.url);
+    return this._take(await this.http.request('POST', '/api/v2/auth/remote', { auth: false, json: { token } }));
+  }
+  _take(t) {
+    if (!t?.access_token) throw new TypeError('Unexpected token response');
+    this.http.token = t.access_token; this.http.authScheme = 'Bearer';
+    this.refreshToken = t.refresh_token || this.refreshToken;
+    this.account = t.account || this.account;
+    this.expiresAt = Date.now() + 1000 * Number(t.expires_in || 3600);
+    if (this.onTokens) this.onTokens({ ...t });
+    return t;
+  }
+
+  // ── servers ──
+  me() { return this.request('GET', '/api/v1/me'); }
+  servers() { return this.request('GET', '/api/v1/servers').then(d => d.servers); }
+  /** slug@domain (or a bare slug) -> { sid, slug, address } */
+  resolve(address) { return this.request('GET', '/api/v1/servers/resolve', { query: { address }, auth: false }); }
+  /** what an invite link shows (no sign-in): { server, code, url } */
+  invite(slug, code) { return this.request('GET', code == null ? `/i/${seg(slug)}` : `/i/${seg(slug)}/${seg(code)}`, { auth: false }); }
+  join(sid) { return this.request('POST', `/api/v1/servers/${seg(sid)}/join`); }
+  join_invite(code) { return this.request('POST', `/api/v1/join/${seg(code)}`); }
+  async join_address(address, { code } = {}) { const { sid } = await this.resolve(address); return code ? this.join_invite(code) : this.join(sid); }
+  messages(cid, { before, after, limit = 50 } = {}) { return this.request('GET', `/api/v1/channels/${seg(cid)}/messages`, { query: { before, after, limit } }); }
+  /** a message in a server channel. DMs take sealed envelopes ({ enc }) instead: they are end-to-end encrypted */
+  send_message(cid, message, { reply_to, attachments } = {}) { return this.request('POST', `/api/v1/channels/${seg(cid)}/messages`, { json: { message, reply_to: reply_to ?? null, attachments: attachments || [] } }); }
+  server_limits(sid) { return this.request('GET', `/api/v1/servers/${seg(sid)}/limits`); }
+  tier(sid) { return this.request('GET', `/api/v2/servers/${seg(sid)}/tier`); }
+  /** owner: { status: 'pending', pay_request }. 402 nookara_link_required { link_url }: link_payments() first */
+  buy_tier(sid, tier) { return this.request('POST', `/api/v2/servers/${seg(sid)}/tier`, { json: { tier } }); }
+  server_requests() { return this.request('GET', '/api/v2/server-requests'); }
+  request_server(name, { slug, description, note } = {}) { return this.request('POST', '/api/v2/server-requests', { json: compact({ name, slug, description, note }) }); }
+  cancel_server_request(id) { return this.request('DELETE', `/api/v2/server-requests/${seg(id)}`); }
+
+  // ── the account ──
+  logins() { return this.request('GET', '/api/v2/account/logins'); }
+  link_login(methodId, { return_to } = {}) { return this.request('POST', `/login/link/${seg(methodId)}`, { json: compact({ return_to }) }); }
+  unlink_login(methodId) { return this.request('DELETE', `/api/v2/account/logins/${seg(methodId)}`); }
+  set_password(newPassword, { current_password } = {}) { return this.request('POST', '/api/v2/account/password', { json: compact({ new_password: newPassword, current_password }) }); }
+  remove_password({ current_password } = {}) { return this.request('DELETE', '/api/v2/account/password', { json: compact({ current_password }) }); }
+  payments() { return this.request('GET', '/api/v2/account/payments'); }
+  link_payments({ return_to } = {}) { return this.request('POST', '/api/v2/account/payments/link', { json: compact({ return_to }) }); }
+  unlink_payments() { return this.request('DELETE', '/api/v2/account/payments/link'); }
+  pushers() { return this.request('GET', '/api/v2/pushers'); }
+  add_pusher(appId, pushkey, { gateway_url, device_name, show_preview } = {}) { return this.request('POST', '/api/v2/pushers', { json: compact({ app_id: appId, pushkey, gateway_url, device_name, show_preview }) }); }
+  remove_pusher(pushkey) { return this.request('DELETE', `/api/v2/pushers/${seg(pushkey)}`); }
+
+  // ── admin (instance admins) ──
+  admin_accounts() { return this.request('GET', '/api/v2/homeserver/accounts'); }
+  update_admin_accounts(changes) { return this.request('PATCH', '/api/v2/homeserver/accounts', { json: changes }); }
+  registration() { return this.request('GET', '/api/v2/homeserver/registration'); }
+  create_registration_invite({ max_uses, expires_in_hours, note } = {}) { return this.request('POST', '/api/v2/homeserver/registration/invites', { json: compact({ max_uses, expires_in_hours, note }) }); }
+  delete_registration_invite(code) { return this.request('DELETE', `/api/v2/homeserver/registration/invites/${seg(code)}`); }
+  approve_account(id) { return this.request('POST', `/api/v2/homeserver/registration/pending/${seg(id)}/approve`); }
+  reject_account(id) { return this.request('POST', `/api/v2/homeserver/registration/pending/${seg(id)}/reject`); }
+  admin_server_requests(status) { return this.request('GET', '/api/v2/homeserver/server-requests', { query: compact({ status }) }); }
+  approve_server_request(id, { name } = {}) { return this.request('POST', `/api/v2/homeserver/server-requests/${seg(id)}/approve`, { json: compact({ name }) }); }
+  reject_server_request(id, { reason } = {}) { return this.request('POST', `/api/v2/homeserver/server-requests/${seg(id)}/reject`, { json: compact({ reason }) }); }
+  federation() { return this.request('GET', '/api/v2/homeserver/federation'); }
+  update_federation(changes) { return this.request('PATCH', '/api/v2/homeserver/federation', { json: changes }); }
+  lift_hold(domain) { return this.request('DELETE', `/api/v2/homeserver/federation/holds/${seg(domain)}`); }
+  rotate_signing_key() { return this.request('POST', '/api/v2/homeserver/federation/rotate-key'); }
+  reports({ status, before, limit } = {}) { return this.request('GET', '/api/v2/homeserver/reports', { query: compact({ status, before, limit }) }); }
+  update_report(id, { status, note } = {}) { return this.request('PATCH', `/api/v2/homeserver/reports/${seg(id)}`, { json: compact({ status, note }) }); }
+  branding() { return this.request('GET', '/api/v2/homeserver/branding'); }
+  update_branding(changes) { return this.request('PATCH', '/api/v2/homeserver/branding', { json: changes }); }
+  reset_branding() { return this.request('DELETE', '/api/v2/homeserver/branding'); }
+  upload_branding(kind, file) { return this.request('POST', '/api/v2/homeserver/branding/upload', { query: { kind }, files: { file } }); }
+  preview_branding(branding, { page } = {}) { return this.request('POST', '/api/v2/homeserver/branding/preview', { json: compact({ branding, page }) }); }
+  homeserver_limits() { return this.request('GET', '/api/v2/homeserver/limits'); }
+  update_homeserver_limits({ defaults, tiers } = {}) { return this.request('PATCH', '/api/v2/homeserver/limits', { json: compact({ defaults, tiers }) }); }
+  all_servers({ limit, before } = {}) { return this.request('GET', '/api/v2/homeserver/servers', { query: compact({ limit, before }) }); }
+  admin_server_limits(sid) { return this.request('GET', `/api/v2/homeserver/servers/${seg(sid)}/limits`); }
+  set_admin_server_limits(sid, { overrides, note } = {}) { return this.request('PATCH', `/api/v2/homeserver/servers/${seg(sid)}/limits`, { json: compact({ overrides, note }) }); }
+}
+for (const [k, fn] of Object.entries(SOCIAL)) Homeserver.prototype[k] = fn;
 export const scope_mask = (...names) => names.reduce((m, n) => { if (!(n in SCOPES)) throw new TypeError(`Unknown scope: ${n}`); return m | SCOPES[n]; }, 0);
 export const scope_names = mask => Object.keys(SCOPES).filter(n => (Number(mask) & SCOPES[n]) === SCOPES[n] && SCOPES[n]);
 export const has_scope = (mask, name) => (Number(mask) & SCOPES[name]) === SCOPES[name];
