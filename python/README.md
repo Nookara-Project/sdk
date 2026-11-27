@@ -31,10 +31,12 @@ To charge someone from your App, send them to checkout with `add_to_cart`, or us
 ## About this client
 
 Nookara is the identity and platform API: accounts, direct messages, groups, friends,
-credits, instance tickets, signing keys and hosting. **Ember** is the chat system. Every
-Ember server is an **instance** at its own web address (the main community is
-`https://chat.ikelene.net`; Nookara-hosted ones are `https://e-<slug>.nookara.cc`;
-you can also self-host). One instance holds one community. This package talks to both.
+credits, instance tickets and signing keys. **Ember** is the chat system. Ember runs on
+**homeservers**: a server process at its own web address with a domain, its own accounts
+(`alice@chat.example`) and any number of servers, each with an address `slug@domain`
+(`garden@nookara.cc`). Nookara accounts live on the `nookara.cc` homeserver; anyone can
+run another. Older Ember servers (protocol 1) hold one community each and still work the
+same way. This package talks to Nookara, homeservers and older instances.
 
 It supports Python 3.10+ and exposes every documented REST operation as a named
 method, plus a generic request method. REST needs only the Python standard
@@ -97,6 +99,100 @@ Do not print the returned token. For an existing token use `Client(os.environ["N
 `nookara.SCOPES`, `SCOPE_LABELS`, `DEFAULT_OFF`, `INSTANCE_SCOPES`,
 `scope_mask()`, `scope_names()` and `has_scope()` give you the same table in code.
 
+## Homeservers (0.10.0)
+
+A homeserver says `protocol_version: 2` in its discovery document (`/.well-known/ember`).
+`Homeserver` is an `Instance` (every `/api/v1` route and helper works with its tokens) plus
+the v2 API. Nothing about a homeserver needs Nookara except Nookara accounts.
+
+```python
+from nookara import Homeserver, Client, parse_invite_link
+
+hs = Homeserver.from_domain("b.example")           # /.well-known/ember; a delegating domain is followed once
+print(hs.domain, hs.protocol_version, [s["address"] for s in hs.listed_servers])
+
+# sign in on the homeserver's own page: OAuth 2.0 authorization code + PKCE (S256)
+login = hs.start_login("http://localhost:8765/auth/callback.html")
+print("Open", login.url)                           # the person signs in there, never in your app
+hs.finish_login(login, callback_url)               # the URL the browser came back to (?code=&state=)
+store(hs.tokens)                                   # access token (1 hour) + refresh token (60 days)
+
+hs = Homeserver("https://b.example", saved["access_token"], refresh_token=saved["refresh_token"],
+                on_tokens=store)                   # a 401 refreshes once; refresh tokens rotate, keep the new one
+sid = hs.resolve("cabin@b.example")["sid"]
+hs.send_message(hs.channel_id("#general"), "hi")   # Instance helpers take sid= on a homeserver with many servers
+```
+
+- **Refresh rotation.** Every refresh spends the refresh token and returns a new pair
+  (`on_tokens` gets it). A spent token used again within 30 seconds gets the same answer
+  (two tabs at once); after that it ends the whole sign-in (`invalid_grant`).
+- **Password sign-in** still works where the password method is on: `hs.login(user, password)`
+  (a 30-day session, no refresh token).
+- **Nookara accounts:** `nookara.ember_homeserver()` gives you the nookara.cc homeserver
+  signed in with a Nookara ticket (needs Chat). `login_with_nookara` now uses
+  `/api/v1/auth/nookara` and falls back to the old `/api/v1/auth/velora`.
+- **Another homeserver's account** (cross-homeserver sign-in): `other.login_remote(hs)` asks
+  your home for a token made for `other` and exchanges it there (`Client` works as the home
+  for a Nookara account). Wait `retry_after` after `429 homeserver_rate_limited`.
+- **Addresses and invites:** `parse_address("cabin@b.example")`, `format_address()`,
+  `hs.resolve(address)`, `hs.join_address(address, code=None)`, `hs.invite_link(slug, code)`
+  (`https://<domain>/i/<slug>/<code>`, from discovery `invites.url_base`), `hs.invite(slug, code)`
+  (what the link shows, no sign-in) and `parse_invite_link(url)`, which reads every form
+  (`/i/<slug>/<code>`, `web+ember:invite?address=&code=`, the old `#/i/<origin>/invite/<code>`).
+- **Renamed fields:** user objects carry `nookara_id` next to the old `velora_id`, and a Nookara
+  account's `kind` may be `"velora"` or `"nookara"`: use `nookara_id(user)` and
+  `is_nookara_account(user)`. Discovery says `software: "ember-server"`; `Instance.discover()`
+  reads `/.well-known/ember` and falls back to `/.well-known/bonfire`.
+
+### Friends and end-to-end encrypted DMs (v2 social API)
+
+The same `social_*` methods work on a `Homeserver` (its own accounts) and on Nookara's
+`Client` (Nookara accounts, at `https://nookara.cc/api/v2`):
+
+```python
+hs.social_add_friend("carol@b.example")            # another homeserver works too
+for f in hs.social_friends()["friends"]:
+    print(f["handle"], (f.get("presence") or {}).get("status"))
+dm = hs.social_start_dm(["carol@b.example", "dave@b.example"], name="Trio")["dm"]   # a group
+hs.social_add_dm_members(dm["id"], ["erin@b.example"])                              # owner only
+keys = hs.social_keys("l:5@b.example")              # nke1 key document: check owner, kids, clients_sig yourself
+```
+
+**DMs are end-to-end encrypted.** Every DM's messages are sealed `nke1` envelopes
+(`{v: 2, ct, iv, commit, sig, signer, wraps}`, PROTOCOL 4d) posted as `enc` to
+`/api/v1/channels/<dm channel>/messages` on the DM's host; the host refuses plain text
+(`400 e2ee_required`). This package lists, starts and manages DMs and serves the key
+routes (`social_keys`, `social_e2ee_me`, `social_rewrap*`), but does not seal or open v2
+DM messages for you. A DM hosted on another homeserver (`hosted_here: False`) is opened
+there: `Homeserver(dm["host_origin"]).login_remote(hs)`. Reports go to the sender's homeserver
+with the one revealed key: `social_report(message, revealed_key, reason)`.
+
+### Account, payments, push and server requests
+
+`logins()`, `link_login(method_id)` -> `{url}`, `unlink_login()`, `set_password(new, current_password=)`,
+`remove_password()`; `payments()`, `link_payments()` -> `{url}` (link a Nookara account for payments only,
+needed to buy a tier when you are not a Nookara account: `402 nookara_link_required`),
+`unlink_payments()`; `tier(sid)`, `buy_tier(tier, sid=)`, `server_limits(sid)` (with this month's
+`usage.voice_minutes`); `pushers()`, `add_pusher(app_id, pushkey, gateway_url=)`, `remove_pusher()`;
+`request_server(name, slug=)` / `server_requests()` / `cancel_server_request()` where creating needs
+approval (`403 creation_requires_approval`). Nookara's side: `Client.ember_payment_links()` and
+`remove_ember_payment_link(id)`.
+
+### Homeserver admin
+
+`registration()` (invites and accounts waiting for approval), `create_registration_invite()`,
+`delete_registration_invite()`, `approve_account()` / `reject_account()`; `admin_accounts()` /
+`update_admin_accounts(...)` (registration mode, login methods, remote accounts);
+`admin_server_requests()`, `approve_server_request()`, `reject_server_request()`; `federation()`
+(`held` and `throttled` homeservers), `update_federation(...)`, `lift_hold(domain)`,
+`rotate_signing_key()`; `reports()` / `update_report()` (DM reports, opened with their revealed key);
+`branding()`, `update_branding(...)`, `upload_branding(kind, file)`, `preview_branding(...)`,
+`reset_branding()` (the homeserver's own pages only); `homeserver_limits()`, `all_servers()`,
+`admin_server_limits(sid)`, `set_admin_server_limits(sid, overrides=)`. Every route also has its
+generated name (`get_api_v2_homeserver_federation`, ...).
+
+`tests/live_homeservers.py` runs these against a local devstack (`NOOKARA_DEVSTACK=1`).
+
 ## Ember servers (instances)
 
 ```python
@@ -104,7 +200,7 @@ from nookara import Client, Instance
 
 nookara = Client(token)                              # needs Chat (2048)
 chat = Instance("https://chat.ikelene.net")
-info = chat.discover()                              # /.well-known/bonfire, no login
+info = chat.discover()                              # /.well-known/ember (or /.well-known/bonfire), no login
 print(info["name"], info["accounts_mode"], info["build"]["version"], info["read_only"])
 chat.login_with_nookara(nookara, sign="auto")         # Nookara-login instances
 # chat.login("name", "password")                    # local-account instances
@@ -118,7 +214,7 @@ chat.send_message(channel, "Hello from Python!")
 ```
 
 `login_with_nookara` asks Nookara for a short ticket made for that one instance and
-trades it at `POST /api/v1/auth/velora`. Your Nookara token never leaves Nookara. The
+trades it at `POST /api/v1/auth/nookara` (the old `/api/v1/auth/velora` on older servers). Your Nookara token never leaves Nookara. The
 ticket carries the instance scopes the person allowed (`chat`, `voice`, `media`, `sign`);
 `sign="auto"` signs only when Sign Messages was allowed, `sign=True` raises `ScopeError`
 if not. The instance session lasts 30 days from last use.
@@ -147,10 +243,11 @@ ember = Ember(nookara, sign="auto")
 ember.join_default()                              # the official server, once per account
 for item in ember.communities():                  # one entry per saved server
     print(item["instance"], (item["community"] or {}).get("name"), item["error"])
-ember.add("https://e-camp.nookara.cc")     # saved on the account, follows the person between devices
+ember.add("https://chat.example")                # saved on the account, follows the person between devices
 ```
 
-A server that is down, banned, in local-account mode, or where Chat was declined is
+Each item also has `communities`, every server you are in there (a homeserver hosts many);
+`community` is the first of them. A server that is down, banned, in local-account mode, or where Chat was declined is
 reported in `error` (`unreachable`, `local_accounts`, `chat_scope_missing`, an API code);
 it never stops the others.
 
@@ -240,11 +337,11 @@ refetch history over REST and dedupe by id.
 `ember_default_joined()`, `ember_instance_prefs()`, `ember_directory(q)`,
 `ember_profiles(ids)`, `ember_key(kid)`, `ember_jwks()`, `ember_scopes()`,
 `ember_import_platforms()` / `start_ember_import()` (Discord and Fluxer bundles),
-and hosting: `hosting_plans()`, `hosting_servers()`,
-`create_hosting_server(slug, name, plan, weeks=)`, `buy_hosting_weeks(slug, weeks)`,
-`backup_hosting_server(slug)`, `hosting_backups()`, `upload_hosting_backup(...)`,
-`delete_hosting_server(slug)`. Plus is prepaid in weeks and never renews by itself; it is
-free for Nookara Pro. Examples are in `examples/ember_*.py`.
+`ember_discovery()` (`/.well-known/ember` for nookara.cc), `ember_homeserver()`, `remote_token(audience)`,
+`ember_payment_links()`. Nookara hosting is retired: hosted servers were moved to the nookara.cc homeserver
+with their addresses kept, and `hosting_plans()`, `create_hosting_server()`, `buy_hosting_weeks()` and
+`set_hosting_plan()` now warn (`DeprecationWarning`); the backup helpers still work while the old servers' backups
+exist. Examples are in `examples/ember_*.py` and `examples/homeserver.py`.
 
 ## Nookara REST methods
 
@@ -472,6 +569,38 @@ The catalogue records the live API on 2026-10-19. Staff-only routes are left out
 input has a strict JSON Schema and not every privileged operation is tested live. The
 server remains authoritative. Internal bridge/payment integration credentials and
 deployment callbacks are not public client APIs.
+
+## Changes in 0.10.0
+
+Homeservers (Ember protocol v2). Nothing was removed; old names keep working.
+
+- `Homeserver` (an `Instance`): discovery (`protocol_version`, `domain`, `homeserver_info` with the branding
+  theme, `listed_servers`, `login_info`), `Homeserver.from_domain()` following a delegation, OAuth sign-in with
+  PKCE (`start_login` / `finish_login` / `exchange_code`), `refresh()` with rotating refresh tokens and one
+  automatic refresh on a 401, `revoke()`, cross-homeserver sign-in (`remote_token`, `login_remote`),
+  `resolve(address)`, `join_address`, `invite(slug, code)`, `invite_link`, account (`logins`, `link_login`,
+  `set_password`, `remove_password`), payments (`payments`, `link_payments`, `unlink_payments`, `tier`,
+  `buy_tier`, `server_limits`), push (`pushers`, `add_pusher`, `remove_pusher`), server requests, and the
+  admin API (registration invites and approval, account settings, server requests, federation and holds,
+  DM reports, branding, limits, every server).
+- `SocialAPI` on both `Homeserver` and `Client`: `social_friends`, `social_add_friend`, `social_accept_friend`,
+  `social_remove_friend`, `social_block` / `social_unblock`, `social_profile`, `social_keys`, `social_dms`,
+  `social_dm`, `social_start_dm`, `social_rename_dm`, `social_add_dm_members`, `social_remove_dm_member`,
+  `social_leave_dm`, `social_read_dm`, `social_rewrap_list` / `social_rewrap`, `social_e2ee_me`,
+  `social_report`, `social_lookup`. DMs are end-to-end encrypted; this package does not seal v2 messages.
+- Helpers: `parse_address`, `format_address`, `invite_link`, `parse_invite_link`, `nookara_id`,
+  `is_nookara_account`, `pkce_pair`, `discover_homeserver`.
+- `Client`: `ember_discovery()`, `ember_homeserver()`, `remote_token()`, `ember_payment_links()`,
+  `remove_ember_payment_link()`, and generated methods for Nookara's `/api/v2` social routes, `/.well-known/ember`,
+  the deny list, payment links and Sign in with Nookara (`/oauth/*`, `/.well-known/openid-configuration`).
+- `Instance`: `discover()` reads `/.well-known/ember` first and accepts `software: "ember-server"`;
+  `login_with_nookara`, `register_with_nookara` and `import_from_nookara` use the new `nookara` routes and fall
+  back to the old `velora` ones on a 404; `issuer()` reads discovery `nookara` (then `velora`); signing takes
+  `nookara_id` (then `velora_id`); new `uses_nookara_accounts`. 130 more generated instance methods
+  (the v2 routes plus server profiles, moderation, timeouts, commands, limits, wake and more that were missing).
+- `Ember.communities()` items gain `communities` (every server joined on that homeserver).
+- Deprecated: `hosting_plans`, `create_hosting_server`, `buy_hosting_weeks`, `set_hosting_plan` (Nookara hosting
+  is retired; they warn and still call the old routes).
 
 ## Changes in 0.9.8
 

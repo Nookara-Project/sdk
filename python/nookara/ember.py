@@ -57,24 +57,27 @@ class Ember:
         inst = self._instances.get(origin)
         if inst is None:
             inst = self._factory(origin)
-            if inst.accounts_mode == "local":
+            if not getattr(inst, "uses_nookara_accounts", inst.accounts_mode != "local"):
                 raise ValueError(origin + " uses its own accounts; sign in with Instance.login()")
             inst.login_with_nookara(self.nookara, sign=self.sign)
             self._instances[origin] = inst
         return inst
 
     def communities(self, urls=None):
-        """Every joined community across the list. Each item is ``{instance, community, instance_info, error}``;
-        ``community`` is None when you are not a member (or the server failed) and ``error`` says why:
+        """Every joined community across the list. Each item is ``{instance, community, communities, instance_info,
+        error}``: ``communities`` are all the servers you are in there (a v2 homeserver hosts many), ``community`` the
+        first of them (kept for code written for one server per instance). ``community`` is None when you are not a
+        member (or the server failed) and ``error`` says why:
         ``unreachable``, ``read_only`` is not an error (see ``instance_info["read_only"]``), ``local_accounts``,
         ``chat_scope_missing`` (you declined Chat) or an API error code."""
         out = []
         for url in (urls if urls is not None else self.urls()):
-            item = {"instance": url, "community": None, "instance_info": None, "error": None}
+            item = {"instance": url, "community": None, "communities": [], "instance_info": None, "error": None}
             try:
                 inst = self.instance(url)
                 item["instance_info"] = inst.info
                 joined = inst.joined_communities()
+                item["communities"] = list(joined or [])
                 item["community"] = joined[0] if joined else None
             except ScopeError:
                 item["error"] = "chat_scope_missing"

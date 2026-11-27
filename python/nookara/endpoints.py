@@ -2549,3 +2549,183 @@ class Endpoints:
     def get_bonfire_profiles(self, *, query=None, json=None, data=None, files=None, raw=False):
         """GET /bonfire/profiles. See the API reference for scopes and payloads."""
         return self.call('get_bonfire_profiles', query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_well_known_ember(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """GET /.well-known/ember. See the API reference for scopes and payloads."""
+        return self.call('get_well_known_ember', query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_well_known_ember_jwks_json(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """GET /.well-known/ember/jwks.json. See the API reference for scopes and payloads."""
+        return self.call('get_well_known_ember_jwks_json', query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_well_known_ember_denylist(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """GET /.well-known/ember/denylist. See the API reference for scopes and payloads."""
+        return self.call('get_well_known_ember_denylist', query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_ember_denylist(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """GET /ember/denylist. See the API reference for scopes and payloads."""
+        return self.call('get_ember_denylist', query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_ember_denylist_appeal(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """POST /ember/denylist/appeal. See the API reference for scopes and payloads."""
+        return self.call('post_ember_denylist_appeal', query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v2_users_lookup(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v2/users/lookup. See the API reference for scopes and payloads."""
+        return self.call('get_api_v2_users_lookup', query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v2_auth_remote_token(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v2/auth/remote-token. See the API reference for scopes and payloads."""
+        return self.call('post_api_v2_auth_remote_token', query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v2_social_friends(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v2/social/friends. See the API reference for scopes and payloads."""
+        return self.call('get_api_v2_social_friends', query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v2_social_friends(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v2/social/friends. See the API reference for scopes and payloads."""
+        return self.call('post_api_v2_social_friends', query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v2_social_friends_by_id_accept(self, *, id, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v2/social/friends/:id/accept. See the API reference for scopes and payloads."""
+        return self.call('post_api_v2_social_friends_by_id_accept', id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def delete_api_v2_social_friends_by_id(self, *, id, query=None, json=None, data=None, files=None, raw=False):
+        """DELETE /api/v2/social/friends/:id. See the API reference for scopes and payloads."""
+        return self.call('delete_api_v2_social_friends_by_id', id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v2_social_blocks_by_id(self, *, id, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v2/social/blocks/:id. See the API reference for scopes and payloads."""
+        return self.call('post_api_v2_social_blocks_by_id', id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def delete_api_v2_social_blocks_by_id(self, *, id, query=None, json=None, data=None, files=None, raw=False):
+        """DELETE /api/v2/social/blocks/:id. See the API reference for scopes and payloads."""
+        return self.call('delete_api_v2_social_blocks_by_id', id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v2_social_dms(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v2/social/dms. See the API reference for scopes and payloads."""
+        return self.call('get_api_v2_social_dms', query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v2_social_dms(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v2/social/dms. See the API reference for scopes and payloads."""
+        return self.call('post_api_v2_social_dms', query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v2_social_dms_by_id(self, *, id, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v2/social/dms/:id. See the API reference for scopes and payloads."""
+        return self.call('get_api_v2_social_dms_by_id', id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def patch_api_v2_social_dms_by_id(self, *, id, query=None, json=None, data=None, files=None, raw=False):
+        """PATCH /api/v2/social/dms/:id. See the API reference for scopes and payloads."""
+        return self.call('patch_api_v2_social_dms_by_id', id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v2_social_dms_by_id_members(self, *, id, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v2/social/dms/:id/members. See the API reference for scopes and payloads."""
+        return self.call('post_api_v2_social_dms_by_id_members', id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def delete_api_v2_social_dms_by_id_members_by_member(self, *, id, member, query=None, json=None, data=None, files=None, raw=False):
+        """DELETE /api/v2/social/dms/:id/members/:member. See the API reference for scopes and payloads."""
+        return self.call('delete_api_v2_social_dms_by_id_members_by_member', id=id, member=member, query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v2_social_dms_by_id_leave(self, *, id, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v2/social/dms/:id/leave. See the API reference for scopes and payloads."""
+        return self.call('post_api_v2_social_dms_by_id_leave', id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v2_social_dms_by_id_read(self, *, id, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v2/social/dms/:id/read. See the API reference for scopes and payloads."""
+        return self.call('post_api_v2_social_dms_by_id_read', id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v2_social_profile_by_id(self, *, id, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v2/social/profile/:id. See the API reference for scopes and payloads."""
+        return self.call('get_api_v2_social_profile_by_id', id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v2_social_keys_by_id(self, *, id, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v2/social/keys/:id. See the API reference for scopes and payloads."""
+        return self.call('get_api_v2_social_keys_by_id', id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def put_api_v2_social_keys(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """PUT /api/v2/social/keys. See the API reference for scopes and payloads."""
+        return self.call('put_api_v2_social_keys', query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v2_social_e2ee_me(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v2/social/e2ee/me. See the API reference for scopes and payloads."""
+        return self.call('get_api_v2_social_e2ee_me', query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v2_social_e2ee(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v2/social/e2ee. See the API reference for scopes and payloads."""
+        return self.call('post_api_v2_social_e2ee', query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v2_social_e2ee_unlock(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v2/social/e2ee/unlock. See the API reference for scopes and payloads."""
+        return self.call('post_api_v2_social_e2ee_unlock', query=query, json=json, data=data, files=files, raw=raw)
+
+    def put_api_v2_social_e2ee_backup(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """PUT /api/v2/social/e2ee/backup. See the API reference for scopes and payloads."""
+        return self.call('put_api_v2_social_e2ee_backup', query=query, json=json, data=data, files=files, raw=raw)
+
+    def put_api_v2_social_e2ee_clients(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """PUT /api/v2/social/e2ee/clients. See the API reference for scopes and payloads."""
+        return self.call('put_api_v2_social_e2ee_clients', query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v2_social_e2ee_link(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v2/social/e2ee/link. See the API reference for scopes and payloads."""
+        return self.call('post_api_v2_social_e2ee_link', query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v2_social_e2ee_link_by_code(self, *, code, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v2/social/e2ee/link/:code. See the API reference for scopes and payloads."""
+        return self.call('get_api_v2_social_e2ee_link_by_code', code=code, query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v2_social_e2ee_link_by_code_approve(self, *, code, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v2/social/e2ee/link/:code/approve. See the API reference for scopes and payloads."""
+        return self.call('post_api_v2_social_e2ee_link_by_code_approve', code=code, query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v2_social_e2ee_link_by_code_deny(self, *, code, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v2/social/e2ee/link/:code/deny. See the API reference for scopes and payloads."""
+        return self.call('post_api_v2_social_e2ee_link_by_code_deny', code=code, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_ember_payment_links(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """GET /ember/payment-links. See the API reference for scopes and payloads."""
+        return self.call('get_ember_payment_links', query=query, json=json, data=data, files=files, raw=raw)
+
+    def delete_ember_payment_links_by_id(self, *, id, query=None, json=None, data=None, files=None, raw=False):
+        """DELETE /ember/payment-links/:id. See the API reference for scopes and payloads."""
+        return self.call('delete_ember_payment_links_by_id', id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_ember_payments_link_info(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """GET /ember/payments/link/info. See the API reference for scopes and payloads."""
+        return self.call('get_ember_payments_link_info', query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_ember_payments_link(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """POST /ember/payments/link. See the API reference for scopes and payloads."""
+        return self.call('post_ember_payments_link', query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_well_known_openid_configuration(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """GET /.well-known/openid-configuration. See the API reference for scopes and payloads."""
+        return self.call('get_well_known_openid_configuration', query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_oauth_jwks(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """GET /oauth/jwks. See the API reference for scopes and payloads."""
+        return self.call('get_oauth_jwks', query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_oauth_authorize(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """GET /oauth/authorize. See the API reference for scopes and payloads."""
+        return self.call('get_oauth_authorize', query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_oauth_token(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """POST /oauth/token. See the API reference for scopes and payloads."""
+        return self.call('post_oauth_token', query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_oauth_userinfo(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """GET /oauth/userinfo. See the API reference for scopes and payloads."""
+        return self.call('get_oauth_userinfo', query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_oauth_userinfo(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """POST /oauth/userinfo. See the API reference for scopes and payloads."""
+        return self.call('post_oauth_userinfo', query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_admin_ember_s2s_holds(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """GET /admin/ember/s2s/holds. See the API reference for scopes and payloads."""
+        return self.call('get_admin_ember_s2s_holds', query=query, json=json, data=data, files=files, raw=raw)
+
+    def delete_admin_ember_s2s_holds_by_domain(self, *, domain, query=None, json=None, data=None, files=None, raw=False):
+        """DELETE /admin/ember/s2s/holds/:domain. See the API reference for scopes and payloads."""
+        return self.call('delete_admin_ember_s2s_holds_by_domain', domain=domain, query=query, json=json, data=data, files=files, raw=raw)

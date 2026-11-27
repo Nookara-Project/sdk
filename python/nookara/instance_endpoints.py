@@ -708,3 +708,535 @@ class InstanceEndpoints:
     def get_api_v1_game_servers_by_sid_audit(self, *, sid, query=None, json=None, data=None, files=None, raw=False):
         """GET /api/v1/game/servers/:sid/audit."""
         return self.call('get_api_v1_game_servers_by_sid_audit', sid=sid, query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v2_homeserver_import(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v2/homeserver/import."""
+        return self.call('post_api_v2_homeserver_import', query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v2_homeserver_branding(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v2/homeserver/branding."""
+        return self.call('get_api_v2_homeserver_branding', query=query, json=json, data=data, files=files, raw=raw)
+
+    def patch_api_v2_homeserver_branding(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """PATCH /api/v2/homeserver/branding."""
+        return self.call('patch_api_v2_homeserver_branding', query=query, json=json, data=data, files=files, raw=raw)
+
+    def delete_api_v2_homeserver_branding(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """DELETE /api/v2/homeserver/branding."""
+        return self.call('delete_api_v2_homeserver_branding', query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v2_homeserver_branding_upload(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v2/homeserver/branding/upload."""
+        return self.call('post_api_v2_homeserver_branding_upload', query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v2_homeserver_branding_preview(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v2/homeserver/branding/preview."""
+        return self.call('post_api_v2_homeserver_branding_preview', query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v1_bridge_servers_by_sid_matrix(self, *, sid, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v1/bridge/servers/:sid/matrix."""
+        return self.call('get_api_v1_bridge_servers_by_sid_matrix', sid=sid, query=query, json=json, data=data, files=files, raw=raw)
+
+    def patch_api_v1_bridge_servers_by_sid_matrix(self, *, sid, query=None, json=None, data=None, files=None, raw=False):
+        """PATCH /api/v1/bridge/servers/:sid/matrix."""
+        return self.call('patch_api_v1_bridge_servers_by_sid_matrix', sid=sid, query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v1_bridge_servers_by_sid_claim(self, *, sid, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v1/bridge/servers/:sid/claim."""
+        return self.call('post_api_v1_bridge_servers_by_sid_claim', sid=sid, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v1_bridge_servers_by_sid_claim(self, *, sid, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v1/bridge/servers/:sid/claim."""
+        return self.call('get_api_v1_bridge_servers_by_sid_claim', sid=sid, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v1_bridge_oauth_discord_start(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v1/bridge/oauth/discord/start."""
+        return self.call('get_api_v1_bridge_oauth_discord_start', query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_well_known_ember_jwks_json(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """GET /.well-known/ember/jwks.json."""
+        return self.call('get_well_known_ember_jwks_json', query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v2_auth_remote_token(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v2/auth/remote-token."""
+        return self.call('post_api_v2_auth_remote_token', query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v2_auth_remote(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v2/auth/remote."""
+        return self.call('post_api_v2_auth_remote', query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v2_homeserver_federation(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v2/homeserver/federation."""
+        return self.call('get_api_v2_homeserver_federation', query=query, json=json, data=data, files=files, raw=raw)
+
+    def patch_api_v2_homeserver_federation(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """PATCH /api/v2/homeserver/federation."""
+        return self.call('patch_api_v2_homeserver_federation', query=query, json=json, data=data, files=files, raw=raw)
+
+    def delete_api_v2_homeserver_federation_holds_by_domain(self, *, domain, query=None, json=None, data=None, files=None, raw=False):
+        """DELETE /api/v2/homeserver/federation/holds/:domain."""
+        return self.call('delete_api_v2_homeserver_federation_holds_by_domain', domain=domain, query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v2_homeserver_federation_rotate_key(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v2/homeserver/federation/rotate-key."""
+        return self.call('post_api_v2_homeserver_federation_rotate_key', query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_i_by_slug(self, *, slug, query=None, json=None, data=None, files=None, raw=False):
+        """GET /i/:slug."""
+        return self.call('get_i_by_slug', slug=slug, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_i_by_slug_by_code(self, *, slug, code, query=None, json=None, data=None, files=None, raw=False):
+        """GET /i/:slug/:code."""
+        return self.call('get_i_by_slug_by_code', slug=slug, code=code, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v1_servers_by_sid_limits(self, *, sid, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v1/servers/:sid/limits."""
+        return self.call('get_api_v1_servers_by_sid_limits', sid=sid, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v2_homeserver_limits(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v2/homeserver/limits."""
+        return self.call('get_api_v2_homeserver_limits', query=query, json=json, data=data, files=files, raw=raw)
+
+    def patch_api_v2_homeserver_limits(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """PATCH /api/v2/homeserver/limits."""
+        return self.call('patch_api_v2_homeserver_limits', query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v2_homeserver_servers(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v2/homeserver/servers."""
+        return self.call('get_api_v2_homeserver_servers', query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v2_homeserver_servers_by_sid_limits(self, *, sid, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v2/homeserver/servers/:sid/limits."""
+        return self.call('get_api_v2_homeserver_servers_by_sid_limits', sid=sid, query=query, json=json, data=data, files=files, raw=raw)
+
+    def patch_api_v2_homeserver_servers_by_sid_limits(self, *, sid, query=None, json=None, data=None, files=None, raw=False):
+        """PATCH /api/v2/homeserver/servers/:sid/limits."""
+        return self.call('patch_api_v2_homeserver_servers_by_sid_limits', sid=sid, query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v2_auth_token(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v2/auth/token."""
+        return self.call('post_api_v2_auth_token', query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v2_auth_revoke(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v2/auth/revoke."""
+        return self.call('post_api_v2_auth_revoke', query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v2_account_logins(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v2/account/logins."""
+        return self.call('get_api_v2_account_logins', query=query, json=json, data=data, files=files, raw=raw)
+
+    def delete_api_v2_account_logins_by_id(self, *, id, query=None, json=None, data=None, files=None, raw=False):
+        """DELETE /api/v2/account/logins/:id."""
+        return self.call('delete_api_v2_account_logins_by_id', id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v2_homeserver_accounts(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v2/homeserver/accounts."""
+        return self.call('get_api_v2_homeserver_accounts', query=query, json=json, data=data, files=files, raw=raw)
+
+    def patch_api_v2_homeserver_accounts(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """PATCH /api/v2/homeserver/accounts."""
+        return self.call('patch_api_v2_homeserver_accounts', query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v2_account_payments_revoked(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v2/account/payments/revoked."""
+        return self.call('post_api_v2_account_payments_revoked', query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v2_account_payments(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v2/account/payments."""
+        return self.call('get_api_v2_account_payments', query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v2_account_payments_link(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v2/account/payments/link."""
+        return self.call('post_api_v2_account_payments_link', query=query, json=json, data=data, files=files, raw=raw)
+
+    def delete_api_v2_account_payments_link(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """DELETE /api/v2/account/payments/link."""
+        return self.call('delete_api_v2_account_payments_link', query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v2_pushers(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v2/pushers."""
+        return self.call('get_api_v2_pushers', query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v2_pushers(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v2/pushers."""
+        return self.call('post_api_v2_pushers', query=query, json=json, data=data, files=files, raw=raw)
+
+    def delete_api_v2_pushers_by_pushkey(self, *, pushkey, query=None, json=None, data=None, files=None, raw=False):
+        """DELETE /api/v2/pushers/:pushkey."""
+        return self.call('delete_api_v2_pushers_by_pushkey', pushkey=pushkey, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v2_homeserver_registration(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v2/homeserver/registration."""
+        return self.call('get_api_v2_homeserver_registration', query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v2_homeserver_registration_invites(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v2/homeserver/registration/invites."""
+        return self.call('post_api_v2_homeserver_registration_invites', query=query, json=json, data=data, files=files, raw=raw)
+
+    def delete_api_v2_homeserver_registration_invites_by_code(self, *, code, query=None, json=None, data=None, files=None, raw=False):
+        """DELETE /api/v2/homeserver/registration/invites/:code."""
+        return self.call('delete_api_v2_homeserver_registration_invites_by_code', code=code, query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v2_homeserver_registration_pending_by_id_approve(self, *, id, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v2/homeserver/registration/pending/:id/approve."""
+        return self.call('post_api_v2_homeserver_registration_pending_by_id_approve', id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v2_homeserver_registration_pending_by_id_reject(self, *, id, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v2/homeserver/registration/pending/:id/reject."""
+        return self.call('post_api_v2_homeserver_registration_pending_by_id_reject', id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v2_account_password(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v2/account/password."""
+        return self.call('post_api_v2_account_password', query=query, json=json, data=data, files=files, raw=raw)
+
+    def delete_api_v2_account_password(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """DELETE /api/v2/account/password."""
+        return self.call('delete_api_v2_account_password', query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v1_wake(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v1/wake."""
+        return self.call('post_api_v1_wake', query=query, json=json, data=data, files=files, raw=raw)
+
+    def delete_api_v1_wake(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """DELETE /api/v1/wake."""
+        return self.call('delete_api_v1_wake', query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v1_servers_resolve(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v1/servers/resolve."""
+        return self.call('get_api_v1_servers_resolve', query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v1_servers_by_sid_members_by_uid_clients(self, *, sid, uid, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v1/servers/:sid/members/:uid/clients."""
+        return self.call('get_api_v1_servers_by_sid_members_by_uid_clients', sid=sid, uid=uid, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v1_channels_by_cid_viewers(self, *, cid, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v1/channels/:cid/viewers."""
+        return self.call('get_api_v1_channels_by_cid_viewers', cid=cid, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v1_servers_by_sid_members_me_profile(self, *, sid, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v1/servers/:sid/members/@me/profile."""
+        return self.call('get_api_v1_servers_by_sid_members_me_profile', sid=sid, query=query, json=json, data=data, files=files, raw=raw)
+
+    def patch_api_v1_servers_by_sid_members_me_profile(self, *, sid, query=None, json=None, data=None, files=None, raw=False):
+        """PATCH /api/v1/servers/:sid/members/@me/profile."""
+        return self.call('patch_api_v1_servers_by_sid_members_me_profile', sid=sid, query=query, json=json, data=data, files=files, raw=raw)
+
+    def delete_api_v1_servers_by_sid_members_me_profile(self, *, sid, query=None, json=None, data=None, files=None, raw=False):
+        """DELETE /api/v1/servers/:sid/members/@me/profile."""
+        return self.call('delete_api_v1_servers_by_sid_members_me_profile', sid=sid, query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v1_servers_by_sid_members_me_profile_by_kind(self, *, sid, kind, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v1/servers/:sid/members/@me/profile/:kind."""
+        return self.call('post_api_v1_servers_by_sid_members_me_profile_by_kind', sid=sid, kind=kind, query=query, json=json, data=data, files=files, raw=raw)
+
+    def delete_api_v1_servers_by_sid_members_me_profile_by_kind(self, *, sid, kind, query=None, json=None, data=None, files=None, raw=False):
+        """DELETE /api/v1/servers/:sid/members/@me/profile/:kind."""
+        return self.call('delete_api_v1_servers_by_sid_members_me_profile_by_kind', sid=sid, kind=kind, query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v1_servers_by_sid_members_by_uid_profile_reset(self, *, sid, uid, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v1/servers/:sid/members/:uid/profile/reset."""
+        return self.call('post_api_v1_servers_by_sid_members_by_uid_profile_reset', sid=sid, uid=uid, query=query, json=json, data=data, files=files, raw=raw)
+
+    def patch_api_v1_servers_by_sid_members_by_uid(self, *, sid, uid, query=None, json=None, data=None, files=None, raw=False):
+        """PATCH /api/v1/servers/:sid/members/:uid."""
+        return self.call('patch_api_v1_servers_by_sid_members_by_uid', sid=sid, uid=uid, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v1_clone_check(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v1/clone-check."""
+        return self.call('get_api_v1_clone_check', query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v1_servers_by_sid_commands(self, *, sid, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v1/servers/:sid/commands."""
+        return self.call('get_api_v1_servers_by_sid_commands', sid=sid, query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v1_servers_by_sid_interactions(self, *, sid, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v1/servers/:sid/interactions."""
+        return self.call('post_api_v1_servers_by_sid_interactions', sid=sid, query=query, json=json, data=data, files=files, raw=raw)
+
+    def delete_api_v1_servers_by_sid_interactions_messages_by_id(self, *, sid, id, query=None, json=None, data=None, files=None, raw=False):
+        """DELETE /api/v1/servers/:sid/interactions/messages/:id."""
+        return self.call('delete_api_v1_servers_by_sid_interactions_messages_by_id', sid=sid, id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v1_servers_by_sid_commands_manage(self, *, sid, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v1/servers/:sid/commands/manage."""
+        return self.call('get_api_v1_servers_by_sid_commands_manage', sid=sid, query=query, json=json, data=data, files=files, raw=raw)
+
+    def put_api_v1_servers_by_sid_commands_permissions(self, *, sid, query=None, json=None, data=None, files=None, raw=False):
+        """PUT /api/v1/servers/:sid/commands/permissions."""
+        return self.call('put_api_v1_servers_by_sid_commands_permissions', sid=sid, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v1_instance_stats(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v1/instance/stats."""
+        return self.call('get_api_v1_instance_stats', query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v1_me_profile(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v1/me/profile."""
+        return self.call('get_api_v1_me_profile', query=query, json=json, data=data, files=files, raw=raw)
+
+    def patch_api_v1_me_profile(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """PATCH /api/v1/me/profile."""
+        return self.call('patch_api_v1_me_profile', query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v1_me_profile_by_kind(self, *, kind, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v1/me/profile/:kind."""
+        return self.call('post_api_v1_me_profile_by_kind', kind=kind, query=query, json=json, data=data, files=files, raw=raw)
+
+    def delete_api_v1_me_profile_by_kind(self, *, kind, query=None, json=None, data=None, files=None, raw=False):
+        """DELETE /api/v1/me/profile/:kind."""
+        return self.call('delete_api_v1_me_profile_by_kind', kind=kind, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v1_instance_operator_terms(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v1/instance/operator-terms."""
+        return self.call('get_api_v1_instance_operator_terms', query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v1_instance_operator_terms_accept(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v1/instance/operator-terms/accept."""
+        return self.call('post_api_v1_instance_operator_terms_accept', query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v1_instance_operator_terms_dismiss(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v1/instance/operator-terms/dismiss."""
+        return self.call('post_api_v1_instance_operator_terms_dismiss', query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v1_instance_local_admin(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v1/instance/local-admin."""
+        return self.call('post_api_v1_instance_local_admin', query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v1_messages_by_id_reactions(self, *, id, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v1/messages/:id/reactions."""
+        return self.call('get_api_v1_messages_by_id_reactions', id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v1_servers_by_sid_settings(self, *, sid, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v1/servers/:sid/settings."""
+        return self.call('get_api_v1_servers_by_sid_settings', sid=sid, query=query, json=json, data=data, files=files, raw=raw)
+
+    def patch_api_v1_servers_by_sid_settings(self, *, sid, query=None, json=None, data=None, files=None, raw=False):
+        """PATCH /api/v1/servers/:sid/settings."""
+        return self.call('patch_api_v1_servers_by_sid_settings', sid=sid, query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v1_servers_by_sid_reports(self, *, sid, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v1/servers/:sid/reports."""
+        return self.call('post_api_v1_servers_by_sid_reports', sid=sid, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v1_servers_by_sid_reports(self, *, sid, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v1/servers/:sid/reports."""
+        return self.call('get_api_v1_servers_by_sid_reports', sid=sid, query=query, json=json, data=data, files=files, raw=raw)
+
+    def patch_api_v1_servers_by_sid_reports_by_id(self, *, sid, id, query=None, json=None, data=None, files=None, raw=False):
+        """PATCH /api/v1/servers/:sid/reports/:id."""
+        return self.call('patch_api_v1_servers_by_sid_reports_by_id', sid=sid, id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v1_servers_by_sid_timeouts(self, *, sid, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v1/servers/:sid/timeouts."""
+        return self.call('get_api_v1_servers_by_sid_timeouts', sid=sid, query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v1_servers_by_sid_timeouts(self, *, sid, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v1/servers/:sid/timeouts."""
+        return self.call('post_api_v1_servers_by_sid_timeouts', sid=sid, query=query, json=json, data=data, files=files, raw=raw)
+
+    def delete_api_v1_servers_by_sid_timeouts_by_uid(self, *, sid, uid, query=None, json=None, data=None, files=None, raw=False):
+        """DELETE /api/v1/servers/:sid/timeouts/:uid."""
+        return self.call('delete_api_v1_servers_by_sid_timeouts_by_uid', sid=sid, uid=uid, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v1_servers_by_sid_audit(self, *, sid, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v1/servers/:sid/audit."""
+        return self.call('get_api_v1_servers_by_sid_audit', sid=sid, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v1_servers_by_sid_dashboard(self, *, sid, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v1/servers/:sid/dashboard."""
+        return self.call('get_api_v1_servers_by_sid_dashboard', sid=sid, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v1_servers_by_sid_insights(self, *, sid, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v1/servers/:sid/insights."""
+        return self.call('get_api_v1_servers_by_sid_insights', sid=sid, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v1_instance_update(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v1/instance/update."""
+        return self.call('get_api_v1_instance_update', query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v1_instance_update(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v1/instance/update."""
+        return self.call('post_api_v1_instance_update', query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v2_server_requests(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v2/server-requests."""
+        return self.call('get_api_v2_server_requests', query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v2_server_requests(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v2/server-requests."""
+        return self.call('post_api_v2_server_requests', query=query, json=json, data=data, files=files, raw=raw)
+
+    def delete_api_v2_server_requests_by_id(self, *, id, query=None, json=None, data=None, files=None, raw=False):
+        """DELETE /api/v2/server-requests/:id."""
+        return self.call('delete_api_v2_server_requests_by_id', id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v2_homeserver_server_requests(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v2/homeserver/server-requests."""
+        return self.call('get_api_v2_homeserver_server_requests', query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v2_homeserver_server_requests_by_id_approve(self, *, id, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v2/homeserver/server-requests/:id/approve."""
+        return self.call('post_api_v2_homeserver_server_requests_by_id_approve', id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v2_homeserver_server_requests_by_id_reject(self, *, id, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v2/homeserver/server-requests/:id/reject."""
+        return self.call('post_api_v2_homeserver_server_requests_by_id_reject', id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v2_social_dms(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v2/social/dms."""
+        return self.call('get_api_v2_social_dms', query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v2_social_dms(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v2/social/dms."""
+        return self.call('post_api_v2_social_dms', query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v2_social_dms_by_id(self, *, id, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v2/social/dms/:id."""
+        return self.call('get_api_v2_social_dms_by_id', id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def patch_api_v2_social_dms_by_id(self, *, id, query=None, json=None, data=None, files=None, raw=False):
+        """PATCH /api/v2/social/dms/:id."""
+        return self.call('patch_api_v2_social_dms_by_id', id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v2_social_dms_by_id_leave(self, *, id, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v2/social/dms/:id/leave."""
+        return self.call('post_api_v2_social_dms_by_id_leave', id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v2_social_dms_by_id_read(self, *, id, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v2/social/dms/:id/read."""
+        return self.call('post_api_v2_social_dms_by_id_read', id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def delete_api_v2_social_dms_by_id_members_by_member(self, *, id, member, query=None, json=None, data=None, files=None, raw=False):
+        """DELETE /api/v2/social/dms/:id/members/:member."""
+        return self.call('delete_api_v2_social_dms_by_id_members_by_member', id=id, member=member, query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v2_social_dms_by_id_members(self, *, id, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v2/social/dms/:id/members."""
+        return self.call('post_api_v2_social_dms_by_id_members', id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v2_social_dms_by_id_rewrap(self, *, id, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v2/social/dms/:id/rewrap."""
+        return self.call('get_api_v2_social_dms_by_id_rewrap', id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v2_social_dms_by_id_rewrap(self, *, id, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v2/social/dms/:id/rewrap."""
+        return self.call('post_api_v2_social_dms_by_id_rewrap', id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v2_social_e2ee_me(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v2/social/e2ee/me."""
+        return self.call('get_api_v2_social_e2ee_me', query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v2_social_e2ee(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v2/social/e2ee."""
+        return self.call('post_api_v2_social_e2ee', query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v2_social_e2ee_unlock(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v2/social/e2ee/unlock."""
+        return self.call('post_api_v2_social_e2ee_unlock', query=query, json=json, data=data, files=files, raw=raw)
+
+    def put_api_v2_social_e2ee_backup(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """PUT /api/v2/social/e2ee/backup."""
+        return self.call('put_api_v2_social_e2ee_backup', query=query, json=json, data=data, files=files, raw=raw)
+
+    def put_api_v2_social_e2ee_clients(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """PUT /api/v2/social/e2ee/clients."""
+        return self.call('put_api_v2_social_e2ee_clients', query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v2_social_e2ee_link(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v2/social/e2ee/link."""
+        return self.call('post_api_v2_social_e2ee_link', query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v2_social_e2ee_link_by_code(self, *, code, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v2/social/e2ee/link/:code."""
+        return self.call('get_api_v2_social_e2ee_link_by_code', code=code, query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v2_social_e2ee_link_by_code_approve(self, *, code, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v2/social/e2ee/link/:code/approve."""
+        return self.call('post_api_v2_social_e2ee_link_by_code_approve', code=code, query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v2_social_e2ee_link_by_code_deny(self, *, code, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v2/social/e2ee/link/:code/deny."""
+        return self.call('post_api_v2_social_e2ee_link_by_code_deny', code=code, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v2_social_friends(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v2/social/friends."""
+        return self.call('get_api_v2_social_friends', query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v2_social_friends(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v2/social/friends."""
+        return self.call('post_api_v2_social_friends', query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v2_social_friends_by_id_accept(self, *, id, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v2/social/friends/:id/accept."""
+        return self.call('post_api_v2_social_friends_by_id_accept', id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def delete_api_v2_social_friends_by_id(self, *, id, query=None, json=None, data=None, files=None, raw=False):
+        """DELETE /api/v2/social/friends/:id."""
+        return self.call('delete_api_v2_social_friends_by_id', id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v2_social_blocks_by_id(self, *, id, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v2/social/blocks/:id."""
+        return self.call('post_api_v2_social_blocks_by_id', id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def delete_api_v2_social_blocks_by_id(self, *, id, query=None, json=None, data=None, files=None, raw=False):
+        """DELETE /api/v2/social/blocks/:id."""
+        return self.call('delete_api_v2_social_blocks_by_id', id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def put_api_v2_social_keys(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """PUT /api/v2/social/keys."""
+        return self.call('put_api_v2_social_keys', query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v2_social_keys_by_id(self, *, id, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v2/social/keys/:id."""
+        return self.call('get_api_v2_social_keys_by_id', id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v2_users_lookup(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v2/users/lookup."""
+        return self.call('get_api_v2_users_lookup', query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v2_social_profile_by_id(self, *, id, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v2/social/profile/:id."""
+        return self.call('get_api_v2_social_profile_by_id', id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v2_social_reports(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v2/social/reports."""
+        return self.call('post_api_v2_social_reports', query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v2_homeserver_reports(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v2/homeserver/reports."""
+        return self.call('get_api_v2_homeserver_reports', query=query, json=json, data=data, files=files, raw=raw)
+
+    def patch_api_v2_homeserver_reports_by_id(self, *, id, query=None, json=None, data=None, files=None, raw=False):
+        """PATCH /api/v2/homeserver/reports/:id."""
+        return self.call('patch_api_v2_homeserver_reports_by_id', id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v2_servers_by_sid_tier(self, *, sid, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v2/servers/:sid/tier."""
+        return self.call('post_api_v2_servers_by_sid_tier', sid=sid, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v2_servers_by_sid_tier(self, *, sid, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v2/servers/:sid/tier."""
+        return self.call('get_api_v2_servers_by_sid_tier', sid=sid, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_well_known_ember(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """GET /.well-known/ember."""
+        return self.call('get_well_known_ember', query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v1_auth_nookara(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v1/auth/nookara."""
+        return self.call('post_api_v1_auth_nookara', query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v1_instance_nookara_register(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v1/instance/nookara/register."""
+        return self.call('post_api_v1_instance_nookara_register', query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v1_import_nookara(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v1/import/nookara."""
+        return self.call('post_api_v1_import_nookara', query=query, json=json, data=data, files=files, raw=raw)
+
+    def patch_bot_v1_guilds_by_gid_members_me(self, *, gid, query=None, json=None, data=None, files=None, raw=False):
+        """PATCH /bot/v1/guilds/:gid/members/@me."""
+        return self.call('patch_bot_v1_guilds_by_gid_members_me', gid=gid, query=query, json=json, data=data, files=files, raw=raw)
+
+    def patch_bot_v1_guilds_by_gid_members_by_uid(self, *, gid, uid, query=None, json=None, data=None, files=None, raw=False):
+        """PATCH /bot/v1/guilds/:gid/members/:uid."""
+        return self.call('patch_bot_v1_guilds_by_gid_members_by_uid', gid=gid, uid=uid, query=query, json=json, data=data, files=files, raw=raw)

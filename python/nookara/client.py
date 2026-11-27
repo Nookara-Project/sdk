@@ -16,6 +16,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 from ._origin import normalize_origin
 from ._version import __version__
 from .endpoints import Endpoints
+from .social import SocialAPI
 from .scopes import SCOPE_LABELS, has_scope as _has_scope, scope_bit, scope_names as _scope_names
 
 BASE_URL = "https://nookara.cc"
@@ -131,8 +132,15 @@ def _multipart(data, files):
     return b"".join(chunks), "multipart/form-data; boundary=" + boundary
 
 
-class Client(Endpoints):
-    """Synchronous REST client. No automatic retries of reads or writes."""
+_HOSTING_RETIRED = ("Nookara-hosted Ember servers are retired: servers live on homeservers now (nookara.cc's for Nookara "
+                    "accounts), and hosted ones were moved there with their addresses kept. See Homeserver.")
+
+
+class Client(SocialAPI, Endpoints):
+    """Synchronous REST client. No automatic retries of reads or writes.
+
+    The ``social_*`` methods are the Ember social API Nookara serves for Nookara accounts at ``/api/v2`` (friends
+    across homeservers, end-to-end encrypted DMs, profiles, keys): the same names work on a ``Homeserver``."""
 
     def __init__(self, token=None, *, base_url=BASE_URL, auth_scheme="Bearer", timeout=30, allow_insecure=False, origin=None):
         parsed = urlsplit(base_url)
@@ -727,6 +735,33 @@ class Client(Endpoints):
         """Nookara's identity keys (JWKS), used to verify instance tokens, receipts and bot-add tickets."""
         return self.get_well_known_bonfire_jwks_json()
 
+    def ember_discovery(self):
+        """``/.well-known/ember`` for the nookara.cc domain: ``{homeserver: <origin>, protocol: 2, push_gateway,
+        denylist, jwks_uri, social}``. ``homeserver`` is where Nookara accounts' servers live
+        (``Homeserver.from_domain("nookara.cc")`` follows it)."""
+        return self.get_well_known_ember()
+
+    def ember_homeserver(self, **kwargs):
+        """The nookara.cc homeserver as a ``Homeserver``, signed in with this account's Nookara ticket (needs Chat)."""
+        from .homeserver import Homeserver
+        doc = self.ember_discovery()
+        hs = Homeserver(doc['homeserver'], nookara_url=self.base_url, allow_insecure=self.base_url.startswith('http:'), **kwargs)
+        hs.login_with_nookara(self)
+        return hs
+
+    def remote_token(self, audience):
+        """A cross-homeserver token (needs Chat): ``{token, expires_in}`` for one sign-in on the homeserver at
+        ``audience`` (``Homeserver.login_remote(client)`` does both steps), for example to open a DM hosted there."""
+        return self.post_api_v2_auth_remote_token(json={"audience": normalize_origin(audience, allow_insecure=self.base_url.startswith("http:"))})
+
+    def ember_payment_links(self):
+        """Homeserver accounts this Nookara account pays for (PROTOCOL 19.0c): ``[{id, instance, account, handle, created_at}]``."""
+        return self.get_ember_payment_links()["links"]
+
+    def remove_ember_payment_link(self, link_id):
+        """Stop paying for that homeserver account; the homeserver is told at once."""
+        return self.delete_ember_payment_links_by_id(id=link_id)
+
     def server_latest(self):
         """The official bonfire-server build instances compare themselves with (public)."""
         return self.get_bonfire_server_latest_json()
@@ -833,6 +868,7 @@ class Client(Endpoints):
         return self.get_bonfire_bots_self_installs()["instances"]
 
     def hosting_plans(self):
+        warnings.warn(_HOSTING_RETIRED, DeprecationWarning, stacklevel=2)
         return self.get_bonfire_hosting_plans()
 
     def hosting_slug_available(self, slug):
@@ -845,15 +881,19 @@ class Client(Endpoints):
         return self.get_bonfire_hosting_servers_by_url(query={"url": url})["server"]
 
     def create_hosting_server(self, slug, name, plan="starter", *, weeks=None, restore_backup=None):
-        """Create a Nookara-hosted Ember server (e-<slug>.nookara.cc). Plus is prepaid in weeks."""
+        """Deprecated: Nookara hosting is retired. Servers now live on homeservers (the nookara.cc homeserver for Nookara
+        accounts: ``Homeserver.create_community`` / ``request_server``); hosted servers were moved there."""
+        warnings.warn(_HOSTING_RETIRED, DeprecationWarning, stacklevel=2)
         body = {"slug": slug, "name": name, "plan": plan, "weeks": weeks, "restore_backup": restore_backup}
         return self.post_bonfire_hosting_servers(json={k: v for k, v in body.items() if v is not None})
 
     def buy_hosting_weeks(self, slug, weeks):
+        warnings.warn(_HOSTING_RETIRED, DeprecationWarning, stacklevel=2)
         return self.post_bonfire_hosting_servers_by_slug_weeks(slug=slug, json={"weeks": weeks})
 
     def set_hosting_plan(self, slug, plan="starter"):
         """Switch to the free plan. Upgrading to Plus is buy_hosting_weeks()."""
+        warnings.warn(_HOSTING_RETIRED, DeprecationWarning, stacklevel=2)
         return self.patch_bonfire_hosting_servers_by_slug(slug=slug, json={"plan": plan})
 
     def restart_hosting_server(self, slug):

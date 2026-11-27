@@ -155,7 +155,7 @@ class InstanceScopeTests(unittest.TestCase):
     def setUp(self):
         Handler.seen.clear()
         Handler.responses = {
-            ('POST', '/api/v1/auth/velora'): (200, {'session': 'SESS', 'user': {'id': 'v:7', 'kind': 'velora', 'velora_id': '7', 'username': 'nat'}}),
+            ('POST', '/api/v1/auth/nookara'): (200, {'session': 'SESS', 'user': {'id': 'v:7', 'kind': 'velora', 'velora_id': '7', 'username': 'nat'}}),
             ('GET', '/.well-known/bonfire'): (200, {'software': 'bonfire-server', 'protocol': 1, 'accounts_mode': 'velora', 'features': {'signing': True, 'uploads': True},
                                                     'build': {'version': '0.1.0', 'commit': None}, 'read_only': False, 'community': {'sid': 'sC', 'name': 'Home'}}),
         }
@@ -256,7 +256,7 @@ class InstanceScopeTests(unittest.TestCase):
         inst.claim('ABCD-EFGH')
         self.assertEqual(json.loads(Handler.seen[-1][3]), {'code': 'ABCD-EFGH'})
         inst.import_from_nookara('bit_x')
-        self.assertEqual(Handler.seen[-1][:2], ('POST', '/api/v1/import/velora'))
+        self.assertEqual(Handler.seen[-1][:2], ('POST', '/api/v1/import/nookara'))
         inst.instance_info()
         self.assertEqual(Handler.seen[-1][1], '/api/v1/instance/info')
         Handler.responses[('GET', '/api/v1/instance/info')] = (200, {'update': {'outdated': True}})

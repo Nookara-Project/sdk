@@ -128,12 +128,23 @@ class Instance(InstanceEndpoints):
                             files=files, raw=raw, auth=auth != 'none')
 
     def discover(self):
-        """``/.well-known/bonfire`` (no login): software, protocol, name, ``accounts_mode`` (velora or local),
-        ``registration``, ``features``, ``build``, ``max_upload_mb``, ``managed`` (plan on Nookara-hosted servers),
-        ``read_only``, ``community`` ({sid, name, member_count, join_policy}) and ``instance_key``."""
-        self.info = self.get_well_known_bonfire()
-        if not isinstance(self.info, dict) or self.info.get('software') != 'bonfire-server':
-            raise ValueError('Not a Ember server (no bonfire-server discovery document)')
+        """``/.well-known/ember`` (no login; ``/.well-known/bonfire`` on a server that predates the rename): software,
+        protocol, ``protocol_version`` (2 on a homeserver with many servers), name, ``accounts_mode`` (``nookara`` /
+        old ``velora``, or ``local``), ``registration``, ``features``, ``build``, ``max_upload_mb``, ``limits``,
+        ``read_only``, ``homeserver``, ``communities`` (the listed servers), ``community`` (one server, for protocol 1
+        clients), ``accounts``, ``login``, ``invites``, ``social`` and ``instance_key``. See ``Homeserver`` for v2."""
+        ok = lambda doc: isinstance(doc, dict) and doc.get('software') in ('ember-server', 'bonfire-server')
+        try:
+            info = self.get_well_known_ember()
+        except APIError as exc:
+            if exc.status != 404:
+                raise
+            info = None
+        if not ok(info):
+            info = self.get_well_known_bonfire()
+        if not ok(info):
+            raise ValueError('Not an Ember server (no ember-server discovery document)')
+        self.info = info
         if self.info.get('community'):
             self._community = self.info['community']['sid']
         return self.info
@@ -143,8 +154,16 @@ class Instance(InstanceEndpoints):
 
     @property
     def accounts_mode(self):
-        """``"velora"`` (sign in with a Nookara ticket) or ``"local"`` (username and password)."""
+        """``"nookara"`` (or the old spelling ``"velora"``: sign in with a Nookara ticket) or ``"local"`` (the server
+        hosts its own accounts; on a v2 homeserver sign in with ``Homeserver.start_login``)."""
         return self._discovered().get('accounts_mode')
+
+    @property
+    def uses_nookara_accounts(self):
+        """True when Nookara accounts sign in here with a ticket (``accounts_mode`` nookara / velora, or a homeserver
+        whose ``accounts.nookara_identity`` is on)."""
+        info = self._discovered()
+        return info.get('accounts_mode') in ('nookara', 'velora') or bool((info.get('accounts') or {}).get('nookara_identity'))
 
     @property
     def features(self):
@@ -210,7 +229,12 @@ class Instance(InstanceEndpoints):
         if isinstance(nookara, Instance):
             raise TypeError('Pass the Nookara client, not an instance')
         ticket = nookara.post_bonfire_instance_token(json={'instance': self.url})
-        result = self._authenticate('velora', {'token': ticket['token']})
+        try:
+            result = self._authenticate('nookara', {'token': ticket['token']})
+        except APIError as exc:
+            if exc.status != 404:
+                raise
+            result = self._authenticate('velora', {'token': ticket['token']})
         self._scopes = _ticket_scopes(ticket['token'])
         if sign == 'auto':
             if 'sign' in (self._scopes or []):
@@ -248,9 +272,10 @@ class Instance(InstanceEndpoints):
         return self.signer
 
     def issuer(self):
-        """The signing issuer this instance announces (``/.well-known/bonfire`` ``velora.issuer``), normalized.
-        Falls back to ``https://velora.ikelene.net`` when discovery has none."""
-        announced = ((self._discovered() or {}).get('velora') or {}).get('issuer')
+        """The signing issuer this instance announces (discovery ``nookara.issuer``, or the old ``velora.issuer``),
+        normalized. Falls back to ``https://velora.ikelene.net`` when discovery has none."""
+        info = self._discovered() or {}
+        announced = (info.get('nookara') or info.get('velora') or {}).get('issuer')
         if announced:
             try:
                 return normalize_origin(announced, allow_insecure=self.allow_insecure)
@@ -287,7 +312,8 @@ class Instance(InstanceEndpoints):
         return result
 
     def community_id(self):
-        """The instance has one community; this is its sid (cached)."""
+        """The sid used when a helper gets no ``sid``: discovery's ``community`` (the only server, or the oldest listed
+        one on a homeserver with many). On a v2 homeserver pass ``sid=`` (``Homeserver.resolve(address)``)."""
         if self._community is None:
             info = (self.discover() or {}).get('community')
             if info is None:
@@ -300,11 +326,12 @@ class Instance(InstanceEndpoints):
             return None
         if self.signer is None:
             raise ValueError('Signing needs login_with_nookara(client, sign=True) or enable_signing()')
-        if not self.user or not self.user.get('velora_id'):
+        author = (self.user or {}).get('nookara_id') or (self.user or {}).get('velora_id')
+        if not author:
             raise ValueError('Only Nookara accounts can sign messages')
         hashes = attachment_refs(attachments)
         return self.signer.sign(instance=self.url, community=self.community_id(), channel=cid,
-                                author=self.user['velora_id'], body=body, attachments=hashes,
+                                author=str(author), body=body, attachments=hashes,
                                 reply_to=reply_to, edit_of=edit_of)
 
     def servers(self):
@@ -317,7 +344,7 @@ class Instance(InstanceEndpoints):
         return self.server()
 
     def joined_communities(self):
-        """Communities you are a member of on this instance (an instance has one community, so at most one)."""
+        """Servers you are a member of here (a v2 homeserver can have many; each carries ``slug`` and ``address``)."""
         return self.servers()
 
     def create_community(self, name, *, description='', **fields):
@@ -684,7 +711,12 @@ class Instance(InstanceEndpoints):
 
     def register_with_nookara(self):
         """Register now with Nookara (push, payments, daily credits, voice broker, directory). Admins only."""
-        return self.post_api_v1_instance_velora_register()
+        try:
+            return self.post_api_v1_instance_nookara_register()
+        except APIError as exc:
+            if exc.status != 404:
+                raise
+            return self.post_api_v1_instance_velora_register()
 
     def owner_attestation(self):
         """Owner only: proof for ``Client.post_bonfire_instances_payout`` so role-shop credits reach the owner's account."""
@@ -699,8 +731,13 @@ class Instance(InstanceEndpoints):
         return self.post_api_v1_import(files={'file': path})
 
     def import_from_nookara(self, ticket):
-        """Create the community from a Discord / Fluxer bundle prepared with ``Client.start_ember_import``."""
-        return self.post_api_v1_import_velora(json={'ticket': ticket})
+        """Create a server from a Discord / Fluxer bundle prepared with ``Client.start_ember_import``."""
+        try:
+            return self.post_api_v1_import_nookara(json={'ticket': ticket})
+        except APIError as exc:
+            if exc.status != 404:
+                raise
+            return self.post_api_v1_import_velora(json={'ticket': ticket})
 
     def game_connected(self, *, q=None, tag=None, page=None):
         """Game servers that connected with ``ember server <this url>`` and wait to be linked (Manage server)."""

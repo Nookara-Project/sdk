@@ -1,4 +1,8 @@
-"""Look at Nookara-hosted Ember servers you own (needs Chat; buying weeks needs Currency Pay)."""
+"""Look at Nookara-hosted Ember servers you owned (needs Chat).
+
+Nookara hosting is retired: the hosted servers moved to the nookara.cc homeserver with their addresses kept, so
+hosting_plans() warns and new servers are made on a homeserver (see homeserver.py).
+"""
 import os
 
 from nookara import Client

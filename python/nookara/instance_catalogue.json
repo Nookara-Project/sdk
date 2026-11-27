@@ -2224,5 +2224,1486 @@
       }
     ],
     "group": "Bonfire Link (Minecraft)"
+  },
+  {
+    "operationId": "post_api_v2_homeserver_import",
+    "method": "POST",
+    "path": "/api/v2/homeserver/import",
+    "auth": "bearer",
+    "params": [],
+    "group": "Homeserver administration (v2)",
+    "admin": true
+  },
+  {
+    "operationId": "get_api_v2_homeserver_branding",
+    "method": "GET",
+    "path": "/api/v2/homeserver/branding",
+    "auth": "bearer",
+    "params": [],
+    "group": "Homeserver branding (v2)",
+    "admin": true
+  },
+  {
+    "operationId": "patch_api_v2_homeserver_branding",
+    "method": "PATCH",
+    "path": "/api/v2/homeserver/branding",
+    "auth": "bearer",
+    "params": [],
+    "group": "Homeserver branding (v2)",
+    "admin": true
+  },
+  {
+    "operationId": "delete_api_v2_homeserver_branding",
+    "method": "DELETE",
+    "path": "/api/v2/homeserver/branding",
+    "auth": "bearer",
+    "params": [],
+    "group": "Homeserver branding (v2)",
+    "admin": true
+  },
+  {
+    "operationId": "post_api_v2_homeserver_branding_upload",
+    "method": "POST",
+    "path": "/api/v2/homeserver/branding/upload",
+    "auth": "bearer",
+    "params": [],
+    "group": "Homeserver branding (v2)",
+    "admin": true
+  },
+  {
+    "operationId": "post_api_v2_homeserver_branding_preview",
+    "method": "POST",
+    "path": "/api/v2/homeserver/branding/preview",
+    "auth": "bearer",
+    "params": [],
+    "group": "Homeserver branding (v2)",
+    "admin": true
+  },
+  {
+    "operationId": "get_api_v1_bridge_servers_by_sid_matrix",
+    "method": "GET",
+    "path": "/api/v1/bridge/servers/:sid/matrix",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "sid",
+        "optional": false
+      }
+    ],
+    "group": "Bridges"
+  },
+  {
+    "operationId": "patch_api_v1_bridge_servers_by_sid_matrix",
+    "method": "PATCH",
+    "path": "/api/v1/bridge/servers/:sid/matrix",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "sid",
+        "optional": false
+      }
+    ],
+    "group": "Bridges"
+  },
+  {
+    "operationId": "post_api_v1_bridge_servers_by_sid_claim",
+    "method": "POST",
+    "path": "/api/v1/bridge/servers/:sid/claim",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "sid",
+        "optional": false
+      }
+    ],
+    "group": "Bridges"
+  },
+  {
+    "operationId": "get_api_v1_bridge_servers_by_sid_claim",
+    "method": "GET",
+    "path": "/api/v1/bridge/servers/:sid/claim",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "sid",
+        "optional": false
+      }
+    ],
+    "group": "Bridges"
+  },
+  {
+    "operationId": "get_api_v1_bridge_oauth_discord_start",
+    "method": "GET",
+    "path": "/api/v1/bridge/oauth/discord/start",
+    "auth": "bearer",
+    "params": [],
+    "group": "Bridges"
+  },
+  {
+    "operationId": "get_well_known_ember_jwks_json",
+    "method": "GET",
+    "path": "/.well-known/ember/jwks.json",
+    "auth": "none",
+    "params": [],
+    "group": "Discovery and build info"
+  },
+  {
+    "operationId": "post_api_v2_auth_remote_token",
+    "method": "POST",
+    "path": "/api/v2/auth/remote-token",
+    "auth": "bearer",
+    "params": [],
+    "group": "Cross-homeserver sign-in (v2)"
+  },
+  {
+    "operationId": "post_api_v2_auth_remote",
+    "method": "POST",
+    "path": "/api/v2/auth/remote",
+    "auth": "none",
+    "params": [],
+    "group": "Cross-homeserver sign-in (v2)"
+  },
+  {
+    "operationId": "get_api_v2_homeserver_federation",
+    "method": "GET",
+    "path": "/api/v2/homeserver/federation",
+    "auth": "bearer",
+    "params": [],
+    "group": "Homeserver administration (v2)",
+    "admin": true
+  },
+  {
+    "operationId": "patch_api_v2_homeserver_federation",
+    "method": "PATCH",
+    "path": "/api/v2/homeserver/federation",
+    "auth": "bearer",
+    "params": [],
+    "group": "Homeserver administration (v2)",
+    "admin": true
+  },
+  {
+    "operationId": "delete_api_v2_homeserver_federation_holds_by_domain",
+    "method": "DELETE",
+    "path": "/api/v2/homeserver/federation/holds/:domain",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "domain",
+        "optional": false
+      }
+    ],
+    "group": "Homeserver administration (v2)",
+    "admin": true
+  },
+  {
+    "operationId": "post_api_v2_homeserver_federation_rotate_key",
+    "method": "POST",
+    "path": "/api/v2/homeserver/federation/rotate-key",
+    "auth": "bearer",
+    "params": [],
+    "group": "Homeserver administration (v2)",
+    "admin": true
+  },
+  {
+    "operationId": "get_i_by_slug",
+    "method": "GET",
+    "path": "/i/:slug",
+    "auth": "none",
+    "params": [
+      {
+        "name": "slug",
+        "optional": false
+      }
+    ],
+    "group": "Invites and join requests"
+  },
+  {
+    "operationId": "get_i_by_slug_by_code",
+    "method": "GET",
+    "path": "/i/:slug/:code",
+    "auth": "none",
+    "params": [
+      {
+        "name": "slug",
+        "optional": false
+      },
+      {
+        "name": "code",
+        "optional": false
+      }
+    ],
+    "group": "Invites and join requests"
+  },
+  {
+    "operationId": "get_api_v1_servers_by_sid_limits",
+    "method": "GET",
+    "path": "/api/v1/servers/:sid/limits",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "sid",
+        "optional": false
+      }
+    ],
+    "group": "Moderation, limits and insights"
+  },
+  {
+    "operationId": "get_api_v2_homeserver_limits",
+    "method": "GET",
+    "path": "/api/v2/homeserver/limits",
+    "auth": "bearer",
+    "params": [],
+    "group": "Homeserver administration (v2)",
+    "admin": true
+  },
+  {
+    "operationId": "patch_api_v2_homeserver_limits",
+    "method": "PATCH",
+    "path": "/api/v2/homeserver/limits",
+    "auth": "bearer",
+    "params": [],
+    "group": "Homeserver administration (v2)",
+    "admin": true
+  },
+  {
+    "operationId": "get_api_v2_homeserver_servers",
+    "method": "GET",
+    "path": "/api/v2/homeserver/servers",
+    "auth": "bearer",
+    "params": [],
+    "group": "Homeserver administration (v2)",
+    "admin": true
+  },
+  {
+    "operationId": "get_api_v2_homeserver_servers_by_sid_limits",
+    "method": "GET",
+    "path": "/api/v2/homeserver/servers/:sid/limits",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "sid",
+        "optional": false
+      }
+    ],
+    "group": "Homeserver administration (v2)",
+    "admin": true
+  },
+  {
+    "operationId": "patch_api_v2_homeserver_servers_by_sid_limits",
+    "method": "PATCH",
+    "path": "/api/v2/homeserver/servers/:sid/limits",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "sid",
+        "optional": false
+      }
+    ],
+    "group": "Homeserver administration (v2)",
+    "admin": true
+  },
+  {
+    "operationId": "post_api_v2_auth_token",
+    "method": "POST",
+    "path": "/api/v2/auth/token",
+    "auth": "none",
+    "params": [],
+    "group": "Homeserver sign-in (v2)"
+  },
+  {
+    "operationId": "post_api_v2_auth_revoke",
+    "method": "POST",
+    "path": "/api/v2/auth/revoke",
+    "auth": "none",
+    "params": [],
+    "group": "Homeserver sign-in (v2)"
+  },
+  {
+    "operationId": "get_api_v2_account_logins",
+    "method": "GET",
+    "path": "/api/v2/account/logins",
+    "auth": "bearer",
+    "params": [],
+    "group": "Homeserver sign-in (v2)"
+  },
+  {
+    "operationId": "delete_api_v2_account_logins_by_id",
+    "method": "DELETE",
+    "path": "/api/v2/account/logins/:id",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "id",
+        "optional": false
+      }
+    ],
+    "group": "Homeserver sign-in (v2)"
+  },
+  {
+    "operationId": "get_api_v2_homeserver_accounts",
+    "method": "GET",
+    "path": "/api/v2/homeserver/accounts",
+    "auth": "bearer",
+    "params": [],
+    "group": "Homeserver administration (v2)",
+    "admin": true
+  },
+  {
+    "operationId": "patch_api_v2_homeserver_accounts",
+    "method": "PATCH",
+    "path": "/api/v2/homeserver/accounts",
+    "auth": "bearer",
+    "params": [],
+    "group": "Homeserver administration (v2)",
+    "admin": true
+  },
+  {
+    "operationId": "post_api_v2_account_payments_revoked",
+    "method": "POST",
+    "path": "/api/v2/account/payments/revoked",
+    "auth": "none",
+    "params": [],
+    "group": "Payments and tiers (v2)"
+  },
+  {
+    "operationId": "get_api_v2_account_payments",
+    "method": "GET",
+    "path": "/api/v2/account/payments",
+    "auth": "bearer",
+    "params": [],
+    "group": "Payments and tiers (v2)"
+  },
+  {
+    "operationId": "post_api_v2_account_payments_link",
+    "method": "POST",
+    "path": "/api/v2/account/payments/link",
+    "auth": "bearer",
+    "params": [],
+    "group": "Payments and tiers (v2)"
+  },
+  {
+    "operationId": "delete_api_v2_account_payments_link",
+    "method": "DELETE",
+    "path": "/api/v2/account/payments/link",
+    "auth": "bearer",
+    "params": [],
+    "group": "Payments and tiers (v2)"
+  },
+  {
+    "operationId": "get_api_v2_pushers",
+    "method": "GET",
+    "path": "/api/v2/pushers",
+    "auth": "bearer",
+    "params": [],
+    "group": "Push (v2)"
+  },
+  {
+    "operationId": "post_api_v2_pushers",
+    "method": "POST",
+    "path": "/api/v2/pushers",
+    "auth": "bearer",
+    "params": [],
+    "group": "Push (v2)"
+  },
+  {
+    "operationId": "delete_api_v2_pushers_by_pushkey",
+    "method": "DELETE",
+    "path": "/api/v2/pushers/:pushkey",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "pushkey",
+        "optional": false
+      }
+    ],
+    "group": "Push (v2)"
+  },
+  {
+    "operationId": "get_api_v2_homeserver_registration",
+    "method": "GET",
+    "path": "/api/v2/homeserver/registration",
+    "auth": "bearer",
+    "params": [],
+    "group": "Homeserver administration (v2)",
+    "admin": true
+  },
+  {
+    "operationId": "post_api_v2_homeserver_registration_invites",
+    "method": "POST",
+    "path": "/api/v2/homeserver/registration/invites",
+    "auth": "bearer",
+    "params": [],
+    "group": "Homeserver administration (v2)",
+    "admin": true
+  },
+  {
+    "operationId": "delete_api_v2_homeserver_registration_invites_by_code",
+    "method": "DELETE",
+    "path": "/api/v2/homeserver/registration/invites/:code",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "code",
+        "optional": false
+      }
+    ],
+    "group": "Homeserver administration (v2)",
+    "admin": true
+  },
+  {
+    "operationId": "post_api_v2_homeserver_registration_pending_by_id_approve",
+    "method": "POST",
+    "path": "/api/v2/homeserver/registration/pending/:id/approve",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "id",
+        "optional": false
+      }
+    ],
+    "group": "Homeserver administration (v2)",
+    "admin": true
+  },
+  {
+    "operationId": "post_api_v2_homeserver_registration_pending_by_id_reject",
+    "method": "POST",
+    "path": "/api/v2/homeserver/registration/pending/:id/reject",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "id",
+        "optional": false
+      }
+    ],
+    "group": "Homeserver administration (v2)",
+    "admin": true
+  },
+  {
+    "operationId": "post_api_v2_account_password",
+    "method": "POST",
+    "path": "/api/v2/account/password",
+    "auth": "bearer",
+    "params": [],
+    "group": "Homeserver sign-in (v2)"
+  },
+  {
+    "operationId": "delete_api_v2_account_password",
+    "method": "DELETE",
+    "path": "/api/v2/account/password",
+    "auth": "bearer",
+    "params": [],
+    "group": "Homeserver sign-in (v2)"
+  },
+  {
+    "operationId": "post_api_v1_wake",
+    "method": "POST",
+    "path": "/api/v1/wake",
+    "auth": "bearer",
+    "params": [],
+    "group": "Personal settings and notifications"
+  },
+  {
+    "operationId": "delete_api_v1_wake",
+    "method": "DELETE",
+    "path": "/api/v1/wake",
+    "auth": "bearer",
+    "params": [],
+    "group": "Personal settings and notifications"
+  },
+  {
+    "operationId": "get_api_v1_servers_resolve",
+    "method": "GET",
+    "path": "/api/v1/servers/resolve",
+    "auth": "none",
+    "params": [],
+    "group": "Community"
+  },
+  {
+    "operationId": "get_api_v1_servers_by_sid_members_by_uid_clients",
+    "method": "GET",
+    "path": "/api/v1/servers/:sid/members/:uid/clients",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "sid",
+        "optional": false
+      },
+      {
+        "name": "uid",
+        "optional": false
+      }
+    ],
+    "group": "Members and roles"
+  },
+  {
+    "operationId": "get_api_v1_channels_by_cid_viewers",
+    "method": "GET",
+    "path": "/api/v1/channels/:cid/viewers",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "cid",
+        "optional": false
+      }
+    ],
+    "group": "Messages"
+  },
+  {
+    "operationId": "get_api_v1_servers_by_sid_members_me_profile",
+    "method": "GET",
+    "path": "/api/v1/servers/:sid/members/@me/profile",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "sid",
+        "optional": false
+      }
+    ],
+    "group": "Members and roles"
+  },
+  {
+    "operationId": "patch_api_v1_servers_by_sid_members_me_profile",
+    "method": "PATCH",
+    "path": "/api/v1/servers/:sid/members/@me/profile",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "sid",
+        "optional": false
+      }
+    ],
+    "group": "Members and roles"
+  },
+  {
+    "operationId": "delete_api_v1_servers_by_sid_members_me_profile",
+    "method": "DELETE",
+    "path": "/api/v1/servers/:sid/members/@me/profile",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "sid",
+        "optional": false
+      }
+    ],
+    "group": "Members and roles"
+  },
+  {
+    "operationId": "post_api_v1_servers_by_sid_members_me_profile_by_kind",
+    "method": "POST",
+    "path": "/api/v1/servers/:sid/members/@me/profile/:kind",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "sid",
+        "optional": false
+      },
+      {
+        "name": "kind",
+        "optional": false
+      }
+    ],
+    "group": "Members and roles"
+  },
+  {
+    "operationId": "delete_api_v1_servers_by_sid_members_me_profile_by_kind",
+    "method": "DELETE",
+    "path": "/api/v1/servers/:sid/members/@me/profile/:kind",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "sid",
+        "optional": false
+      },
+      {
+        "name": "kind",
+        "optional": false
+      }
+    ],
+    "group": "Members and roles"
+  },
+  {
+    "operationId": "post_api_v1_servers_by_sid_members_by_uid_profile_reset",
+    "method": "POST",
+    "path": "/api/v1/servers/:sid/members/:uid/profile/reset",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "sid",
+        "optional": false
+      },
+      {
+        "name": "uid",
+        "optional": false
+      }
+    ],
+    "group": "Members and roles"
+  },
+  {
+    "operationId": "patch_api_v1_servers_by_sid_members_by_uid",
+    "method": "PATCH",
+    "path": "/api/v1/servers/:sid/members/:uid",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "sid",
+        "optional": false
+      },
+      {
+        "name": "uid",
+        "optional": false
+      }
+    ],
+    "group": "Members and roles"
+  },
+  {
+    "operationId": "get_api_v1_clone_check",
+    "method": "GET",
+    "path": "/api/v1/clone-check",
+    "auth": "none",
+    "params": [],
+    "group": "Emoji, sounds, previews and YouTube"
+  },
+  {
+    "operationId": "get_api_v1_servers_by_sid_commands",
+    "method": "GET",
+    "path": "/api/v1/servers/:sid/commands",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "sid",
+        "optional": false
+      }
+    ],
+    "group": "Bots"
+  },
+  {
+    "operationId": "post_api_v1_servers_by_sid_interactions",
+    "method": "POST",
+    "path": "/api/v1/servers/:sid/interactions",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "sid",
+        "optional": false
+      }
+    ],
+    "group": "Bots"
+  },
+  {
+    "operationId": "delete_api_v1_servers_by_sid_interactions_messages_by_id",
+    "method": "DELETE",
+    "path": "/api/v1/servers/:sid/interactions/messages/:id",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "sid",
+        "optional": false
+      },
+      {
+        "name": "id",
+        "optional": false
+      }
+    ],
+    "group": "Bots"
+  },
+  {
+    "operationId": "get_api_v1_servers_by_sid_commands_manage",
+    "method": "GET",
+    "path": "/api/v1/servers/:sid/commands/manage",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "sid",
+        "optional": false
+      }
+    ],
+    "group": "Bots"
+  },
+  {
+    "operationId": "put_api_v1_servers_by_sid_commands_permissions",
+    "method": "PUT",
+    "path": "/api/v1/servers/:sid/commands/permissions",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "sid",
+        "optional": false
+      }
+    ],
+    "group": "Bots"
+  },
+  {
+    "operationId": "get_api_v1_instance_stats",
+    "method": "GET",
+    "path": "/api/v1/instance/stats",
+    "auth": "none",
+    "params": [],
+    "group": "Discovery and build info"
+  },
+  {
+    "operationId": "get_api_v1_me_profile",
+    "method": "GET",
+    "path": "/api/v1/me/profile",
+    "auth": "bearer",
+    "params": [],
+    "group": "Personal settings and notifications"
+  },
+  {
+    "operationId": "patch_api_v1_me_profile",
+    "method": "PATCH",
+    "path": "/api/v1/me/profile",
+    "auth": "bearer",
+    "params": [],
+    "group": "Personal settings and notifications"
+  },
+  {
+    "operationId": "post_api_v1_me_profile_by_kind",
+    "method": "POST",
+    "path": "/api/v1/me/profile/:kind",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "kind",
+        "optional": false
+      }
+    ],
+    "group": "Personal settings and notifications"
+  },
+  {
+    "operationId": "delete_api_v1_me_profile_by_kind",
+    "method": "DELETE",
+    "path": "/api/v1/me/profile/:kind",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "kind",
+        "optional": false
+      }
+    ],
+    "group": "Personal settings and notifications"
+  },
+  {
+    "operationId": "get_api_v1_instance_operator_terms",
+    "method": "GET",
+    "path": "/api/v1/instance/operator-terms",
+    "auth": "bearer",
+    "params": [],
+    "group": "Instance administration"
+  },
+  {
+    "operationId": "post_api_v1_instance_operator_terms_accept",
+    "method": "POST",
+    "path": "/api/v1/instance/operator-terms/accept",
+    "auth": "bearer",
+    "params": [],
+    "group": "Instance administration",
+    "admin": true
+  },
+  {
+    "operationId": "post_api_v1_instance_operator_terms_dismiss",
+    "method": "POST",
+    "path": "/api/v1/instance/operator-terms/dismiss",
+    "auth": "bearer",
+    "params": [],
+    "group": "Instance administration",
+    "admin": true
+  },
+  {
+    "operationId": "post_api_v1_instance_local_admin",
+    "method": "POST",
+    "path": "/api/v1/instance/local-admin",
+    "auth": "bearer",
+    "params": [],
+    "group": "Instance administration",
+    "admin": true
+  },
+  {
+    "operationId": "get_api_v1_messages_by_id_reactions",
+    "method": "GET",
+    "path": "/api/v1/messages/:id/reactions",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "id",
+        "optional": false
+      }
+    ],
+    "group": "Messages"
+  },
+  {
+    "operationId": "get_api_v1_servers_by_sid_settings",
+    "method": "GET",
+    "path": "/api/v1/servers/:sid/settings",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "sid",
+        "optional": false
+      }
+    ],
+    "group": "Moderation, limits and insights"
+  },
+  {
+    "operationId": "patch_api_v1_servers_by_sid_settings",
+    "method": "PATCH",
+    "path": "/api/v1/servers/:sid/settings",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "sid",
+        "optional": false
+      }
+    ],
+    "group": "Moderation, limits and insights"
+  },
+  {
+    "operationId": "post_api_v1_servers_by_sid_reports",
+    "method": "POST",
+    "path": "/api/v1/servers/:sid/reports",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "sid",
+        "optional": false
+      }
+    ],
+    "group": "Moderation, limits and insights"
+  },
+  {
+    "operationId": "get_api_v1_servers_by_sid_reports",
+    "method": "GET",
+    "path": "/api/v1/servers/:sid/reports",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "sid",
+        "optional": false
+      }
+    ],
+    "group": "Moderation, limits and insights"
+  },
+  {
+    "operationId": "patch_api_v1_servers_by_sid_reports_by_id",
+    "method": "PATCH",
+    "path": "/api/v1/servers/:sid/reports/:id",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "sid",
+        "optional": false
+      },
+      {
+        "name": "id",
+        "optional": false
+      }
+    ],
+    "group": "Moderation, limits and insights"
+  },
+  {
+    "operationId": "get_api_v1_servers_by_sid_timeouts",
+    "method": "GET",
+    "path": "/api/v1/servers/:sid/timeouts",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "sid",
+        "optional": false
+      }
+    ],
+    "group": "Moderation, limits and insights"
+  },
+  {
+    "operationId": "post_api_v1_servers_by_sid_timeouts",
+    "method": "POST",
+    "path": "/api/v1/servers/:sid/timeouts",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "sid",
+        "optional": false
+      }
+    ],
+    "group": "Moderation, limits and insights"
+  },
+  {
+    "operationId": "delete_api_v1_servers_by_sid_timeouts_by_uid",
+    "method": "DELETE",
+    "path": "/api/v1/servers/:sid/timeouts/:uid",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "sid",
+        "optional": false
+      },
+      {
+        "name": "uid",
+        "optional": false
+      }
+    ],
+    "group": "Moderation, limits and insights"
+  },
+  {
+    "operationId": "get_api_v1_servers_by_sid_audit",
+    "method": "GET",
+    "path": "/api/v1/servers/:sid/audit",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "sid",
+        "optional": false
+      }
+    ],
+    "group": "Moderation, limits and insights"
+  },
+  {
+    "operationId": "get_api_v1_servers_by_sid_dashboard",
+    "method": "GET",
+    "path": "/api/v1/servers/:sid/dashboard",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "sid",
+        "optional": false
+      }
+    ],
+    "group": "Moderation, limits and insights"
+  },
+  {
+    "operationId": "get_api_v1_servers_by_sid_insights",
+    "method": "GET",
+    "path": "/api/v1/servers/:sid/insights",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "sid",
+        "optional": false
+      }
+    ],
+    "group": "Moderation, limits and insights"
+  },
+  {
+    "operationId": "get_api_v1_instance_update",
+    "method": "GET",
+    "path": "/api/v1/instance/update",
+    "auth": "bearer",
+    "params": [],
+    "group": "Instance administration",
+    "admin": true
+  },
+  {
+    "operationId": "post_api_v1_instance_update",
+    "method": "POST",
+    "path": "/api/v1/instance/update",
+    "auth": "bearer",
+    "params": [],
+    "group": "Instance administration",
+    "admin": true
+  },
+  {
+    "operationId": "get_api_v2_server_requests",
+    "method": "GET",
+    "path": "/api/v2/server-requests",
+    "auth": "bearer",
+    "params": [],
+    "group": "Server requests (v2)"
+  },
+  {
+    "operationId": "post_api_v2_server_requests",
+    "method": "POST",
+    "path": "/api/v2/server-requests",
+    "auth": "bearer",
+    "params": [],
+    "group": "Server requests (v2)"
+  },
+  {
+    "operationId": "delete_api_v2_server_requests_by_id",
+    "method": "DELETE",
+    "path": "/api/v2/server-requests/:id",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "id",
+        "optional": false
+      }
+    ],
+    "group": "Server requests (v2)"
+  },
+  {
+    "operationId": "get_api_v2_homeserver_server_requests",
+    "method": "GET",
+    "path": "/api/v2/homeserver/server-requests",
+    "auth": "bearer",
+    "params": [],
+    "group": "Server requests (v2)",
+    "admin": true
+  },
+  {
+    "operationId": "post_api_v2_homeserver_server_requests_by_id_approve",
+    "method": "POST",
+    "path": "/api/v2/homeserver/server-requests/:id/approve",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "id",
+        "optional": false
+      }
+    ],
+    "group": "Server requests (v2)",
+    "admin": true
+  },
+  {
+    "operationId": "post_api_v2_homeserver_server_requests_by_id_reject",
+    "method": "POST",
+    "path": "/api/v2/homeserver/server-requests/:id/reject",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "id",
+        "optional": false
+      }
+    ],
+    "group": "Server requests (v2)",
+    "admin": true
+  },
+  {
+    "operationId": "get_api_v2_social_dms",
+    "method": "GET",
+    "path": "/api/v2/social/dms",
+    "auth": "bearer",
+    "params": [],
+    "group": "DMs (v2, end-to-end encrypted)"
+  },
+  {
+    "operationId": "post_api_v2_social_dms",
+    "method": "POST",
+    "path": "/api/v2/social/dms",
+    "auth": "bearer",
+    "params": [],
+    "group": "DMs (v2, end-to-end encrypted)"
+  },
+  {
+    "operationId": "get_api_v2_social_dms_by_id",
+    "method": "GET",
+    "path": "/api/v2/social/dms/:id",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "id",
+        "optional": false
+      }
+    ],
+    "group": "DMs (v2, end-to-end encrypted)"
+  },
+  {
+    "operationId": "patch_api_v2_social_dms_by_id",
+    "method": "PATCH",
+    "path": "/api/v2/social/dms/:id",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "id",
+        "optional": false
+      }
+    ],
+    "group": "DMs (v2, end-to-end encrypted)"
+  },
+  {
+    "operationId": "post_api_v2_social_dms_by_id_leave",
+    "method": "POST",
+    "path": "/api/v2/social/dms/:id/leave",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "id",
+        "optional": false
+      }
+    ],
+    "group": "DMs (v2, end-to-end encrypted)"
+  },
+  {
+    "operationId": "post_api_v2_social_dms_by_id_read",
+    "method": "POST",
+    "path": "/api/v2/social/dms/:id/read",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "id",
+        "optional": false
+      }
+    ],
+    "group": "DMs (v2, end-to-end encrypted)"
+  },
+  {
+    "operationId": "delete_api_v2_social_dms_by_id_members_by_member",
+    "method": "DELETE",
+    "path": "/api/v2/social/dms/:id/members/:member",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "id",
+        "optional": false
+      },
+      {
+        "name": "member",
+        "optional": false
+      }
+    ],
+    "group": "DMs (v2, end-to-end encrypted)"
+  },
+  {
+    "operationId": "post_api_v2_social_dms_by_id_members",
+    "method": "POST",
+    "path": "/api/v2/social/dms/:id/members",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "id",
+        "optional": false
+      }
+    ],
+    "group": "DMs (v2, end-to-end encrypted)"
+  },
+  {
+    "operationId": "get_api_v2_social_dms_by_id_rewrap",
+    "method": "GET",
+    "path": "/api/v2/social/dms/:id/rewrap",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "id",
+        "optional": false
+      }
+    ],
+    "group": "DMs (v2, end-to-end encrypted)"
+  },
+  {
+    "operationId": "post_api_v2_social_dms_by_id_rewrap",
+    "method": "POST",
+    "path": "/api/v2/social/dms/:id/rewrap",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "id",
+        "optional": false
+      }
+    ],
+    "group": "DMs (v2, end-to-end encrypted)"
+  },
+  {
+    "operationId": "get_api_v2_social_e2ee_me",
+    "method": "GET",
+    "path": "/api/v2/social/e2ee/me",
+    "auth": "bearer",
+    "params": [],
+    "group": "E2EE home API (v2)"
+  },
+  {
+    "operationId": "post_api_v2_social_e2ee",
+    "method": "POST",
+    "path": "/api/v2/social/e2ee",
+    "auth": "bearer",
+    "params": [],
+    "group": "E2EE home API (v2)"
+  },
+  {
+    "operationId": "post_api_v2_social_e2ee_unlock",
+    "method": "POST",
+    "path": "/api/v2/social/e2ee/unlock",
+    "auth": "bearer",
+    "params": [],
+    "group": "E2EE home API (v2)"
+  },
+  {
+    "operationId": "put_api_v2_social_e2ee_backup",
+    "method": "PUT",
+    "path": "/api/v2/social/e2ee/backup",
+    "auth": "bearer",
+    "params": [],
+    "group": "E2EE home API (v2)"
+  },
+  {
+    "operationId": "put_api_v2_social_e2ee_clients",
+    "method": "PUT",
+    "path": "/api/v2/social/e2ee/clients",
+    "auth": "bearer",
+    "params": [],
+    "group": "E2EE home API (v2)"
+  },
+  {
+    "operationId": "post_api_v2_social_e2ee_link",
+    "method": "POST",
+    "path": "/api/v2/social/e2ee/link",
+    "auth": "bearer",
+    "params": [],
+    "group": "E2EE home API (v2)"
+  },
+  {
+    "operationId": "get_api_v2_social_e2ee_link_by_code",
+    "method": "GET",
+    "path": "/api/v2/social/e2ee/link/:code",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "code",
+        "optional": false
+      }
+    ],
+    "group": "E2EE home API (v2)"
+  },
+  {
+    "operationId": "post_api_v2_social_e2ee_link_by_code_approve",
+    "method": "POST",
+    "path": "/api/v2/social/e2ee/link/:code/approve",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "code",
+        "optional": false
+      }
+    ],
+    "group": "E2EE home API (v2)"
+  },
+  {
+    "operationId": "post_api_v2_social_e2ee_link_by_code_deny",
+    "method": "POST",
+    "path": "/api/v2/social/e2ee/link/:code/deny",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "code",
+        "optional": false
+      }
+    ],
+    "group": "E2EE home API (v2)"
+  },
+  {
+    "operationId": "get_api_v2_social_friends",
+    "method": "GET",
+    "path": "/api/v2/social/friends",
+    "auth": "bearer",
+    "params": [],
+    "group": "Friends, profiles and keys (v2)"
+  },
+  {
+    "operationId": "post_api_v2_social_friends",
+    "method": "POST",
+    "path": "/api/v2/social/friends",
+    "auth": "bearer",
+    "params": [],
+    "group": "Friends, profiles and keys (v2)"
+  },
+  {
+    "operationId": "post_api_v2_social_friends_by_id_accept",
+    "method": "POST",
+    "path": "/api/v2/social/friends/:id/accept",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "id",
+        "optional": false
+      }
+    ],
+    "group": "Friends, profiles and keys (v2)"
+  },
+  {
+    "operationId": "delete_api_v2_social_friends_by_id",
+    "method": "DELETE",
+    "path": "/api/v2/social/friends/:id",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "id",
+        "optional": false
+      }
+    ],
+    "group": "Friends, profiles and keys (v2)"
+  },
+  {
+    "operationId": "post_api_v2_social_blocks_by_id",
+    "method": "POST",
+    "path": "/api/v2/social/blocks/:id",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "id",
+        "optional": false
+      }
+    ],
+    "group": "Friends, profiles and keys (v2)"
+  },
+  {
+    "operationId": "delete_api_v2_social_blocks_by_id",
+    "method": "DELETE",
+    "path": "/api/v2/social/blocks/:id",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "id",
+        "optional": false
+      }
+    ],
+    "group": "Friends, profiles and keys (v2)"
+  },
+  {
+    "operationId": "put_api_v2_social_keys",
+    "method": "PUT",
+    "path": "/api/v2/social/keys",
+    "auth": "bearer",
+    "params": [],
+    "group": "Friends, profiles and keys (v2)"
+  },
+  {
+    "operationId": "get_api_v2_social_keys_by_id",
+    "method": "GET",
+    "path": "/api/v2/social/keys/:id",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "id",
+        "optional": false
+      }
+    ],
+    "group": "Friends, profiles and keys (v2)"
+  },
+  {
+    "operationId": "get_api_v2_users_lookup",
+    "method": "GET",
+    "path": "/api/v2/users/lookup",
+    "auth": "none",
+    "params": [],
+    "group": "Friends, profiles and keys (v2)"
+  },
+  {
+    "operationId": "get_api_v2_social_profile_by_id",
+    "method": "GET",
+    "path": "/api/v2/social/profile/:id",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "id",
+        "optional": false
+      }
+    ],
+    "group": "Friends, profiles and keys (v2)"
+  },
+  {
+    "operationId": "post_api_v2_social_reports",
+    "method": "POST",
+    "path": "/api/v2/social/reports",
+    "auth": "bearer",
+    "params": [],
+    "group": "DM reports (v2)"
+  },
+  {
+    "operationId": "get_api_v2_homeserver_reports",
+    "method": "GET",
+    "path": "/api/v2/homeserver/reports",
+    "auth": "bearer",
+    "params": [],
+    "group": "DM reports (v2)",
+    "admin": true
+  },
+  {
+    "operationId": "patch_api_v2_homeserver_reports_by_id",
+    "method": "PATCH",
+    "path": "/api/v2/homeserver/reports/:id",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "id",
+        "optional": false
+      }
+    ],
+    "group": "DM reports (v2)",
+    "admin": true
+  },
+  {
+    "operationId": "post_api_v2_servers_by_sid_tier",
+    "method": "POST",
+    "path": "/api/v2/servers/:sid/tier",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "sid",
+        "optional": false
+      }
+    ],
+    "group": "Payments and tiers (v2)"
+  },
+  {
+    "operationId": "get_api_v2_servers_by_sid_tier",
+    "method": "GET",
+    "path": "/api/v2/servers/:sid/tier",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "sid",
+        "optional": false
+      }
+    ],
+    "group": "Payments and tiers (v2)"
+  },
+  {
+    "operationId": "get_well_known_ember",
+    "method": "GET",
+    "path": "/.well-known/ember",
+    "auth": "none",
+    "params": [],
+    "group": "Discovery and build info"
+  },
+  {
+    "operationId": "post_api_v1_auth_nookara",
+    "method": "POST",
+    "path": "/api/v1/auth/nookara",
+    "auth": "none",
+    "params": [],
+    "group": "Sign-in and session"
+  },
+  {
+    "operationId": "post_api_v1_instance_nookara_register",
+    "method": "POST",
+    "path": "/api/v1/instance/nookara/register",
+    "auth": "bearer",
+    "params": [],
+    "group": "Instance administration",
+    "admin": true
+  },
+  {
+    "operationId": "post_api_v1_import_nookara",
+    "method": "POST",
+    "path": "/api/v1/import/nookara",
+    "auth": "bearer",
+    "params": [],
+    "group": "Backups, export and import"
+  },
+  {
+    "operationId": "patch_bot_v1_guilds_by_gid_members_me",
+    "method": "PATCH",
+    "path": "/bot/v1/guilds/:gid/members/@me",
+    "auth": "bot",
+    "params": [
+      {
+        "name": "gid",
+        "optional": false
+      }
+    ],
+    "group": "Bots"
+  },
+  {
+    "operationId": "patch_bot_v1_guilds_by_gid_members_by_uid",
+    "method": "PATCH",
+    "path": "/bot/v1/guilds/:gid/members/:uid",
+    "auth": "bot",
+    "params": [
+      {
+        "name": "gid",
+        "optional": false
+      },
+      {
+        "name": "uid",
+        "optional": false
+      }
+    ],
+    "group": "Bots"
   }
 ]

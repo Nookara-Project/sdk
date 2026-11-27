@@ -1,0 +1,287 @@
+"""Homeservers (0.10.0): discovery with the new names, OAuth + PKCE, refresh rotation, cross-homeserver sign-in,
+the v2 social API on both Homeserver and Client, addresses and invite links. A local HTTP server stands in for them."""
+import base64
+import hashlib
+import json
+import sys
+import threading
+import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+
+sys.path.insert(0, str(Path(__file__).parents[1]))
+from nookara import (APIError, Client, Homeserver, Instance, discover_homeserver, format_address, invite_link,  # noqa: E402
+                     is_nookara_account, nookara_id, parse_address, parse_invite_link, pkce_pair)
+from nookara.instance import INSTANCE_OPERATIONS  # noqa: E402
+
+
+class Handler(BaseHTTPRequestHandler):
+    seen = []
+    responses = {}   # (method, path) -> (status, body) or a list of them, used in turn
+
+    def log_message(self, *args):
+        pass
+
+    def do_GET(self):
+        body = self.rfile.read(int(self.headers.get('Content-Length', 0)))
+        type(self).seen.append((self.command, self.path, dict(self.headers), body))
+        key = (self.command, self.path.split('?')[0])
+        answer = type(self).responses.get(key, (200, {'ok': True}))
+        if isinstance(answer, list):
+            answer = answer.pop(0) if len(answer) > 1 else answer[0]
+        status, payload = answer
+        if callable(payload):
+            payload = payload(self, body)
+        self.send_response(status)
+        self.send_header('Content-Type', 'application/json')
+        self.end_headers()
+        self.wfile.write(json.dumps(payload).encode())
+    do_POST = do_PUT = do_PATCH = do_DELETE = do_GET
+
+
+DISCOVERY = {'software': 'ember-server', 'protocol': 1, 'protocol_version': 2, 'accounts_mode': 'local',
+             'homeserver': {'domain': 'b.test', 'name': 'B', 'theme': {'colors': {'dark': {'accent': '#ff8800'}}}},
+             'communities': [{'sid': 's0000000001', 'slug': 'cabin', 'address': 'cabin@b.test'}],
+             'community': {'sid': 's0000000001', 'slug': 'cabin'},
+             'accounts': {'hosts_accounts': True, 'registration': 'open'},
+             'invites': {'url_base': 'https://b.test/i/'},
+             'login': {'token_url': 'x', 'methods': [{'id': 'password', 'kind': 'password'}]}}
+
+
+class Base(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+        cls.url = f'http://127.0.0.1:{cls.server.server_port}'
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+
+    def setUp(self):
+        Handler.seen.clear()
+        Handler.responses = {('GET', '/.well-known/ember'): (200, DISCOVERY)}
+
+    def last(self):
+        method, path, headers, body = Handler.seen[-1]
+        return method, path, headers, json.loads(body) if body else None
+
+
+class HelperTests(unittest.TestCase):
+    def test_addresses(self):
+        self.assertEqual(parse_address('Camp-Fire@Chat.Example'), ('camp-fire', 'chat.example'))
+        self.assertEqual(format_address('garden', 'nookara.cc'), 'garden@nookara.cc')
+        for bad in ('garden', 'a@b.test', '-x-@b.test', 'ab--cd@b.test', 'garden@', None):
+            with self.assertRaises(ValueError):
+                parse_address(bad)
+
+    def test_invite_links(self):
+        self.assertEqual(invite_link('https://b.test/i/', 'cabin', 'K7Q2'), 'https://b.test/i/cabin/K7Q2')
+        self.assertEqual(invite_link(DISCOVERY, 'cabin', 'K7Q2'), 'https://b.test/i/cabin/K7Q2')
+        self.assertEqual(invite_link('https://b.test', 'cabin', 'K7Q2'), 'https://b.test/i/cabin/K7Q2')
+        self.assertEqual(parse_invite_link('https://b.test/i/cabin/K7Q2'),
+                         dict(origin='https://b.test', slug='cabin', code='K7Q2', address='cabin@b.test', instance=None))
+        self.assertEqual(parse_invite_link('https://b.test/i/cabin')['code'], None)
+        self.assertEqual(parse_invite_link('web+ember:invite?address=cabin@b.test&code=K7Q2')['address'], 'cabin@b.test')
+        self.assertEqual(parse_invite_link('https://nookara.cc/chat#/i/cabin%40b.test/K7Q2')['code'], 'K7Q2')
+        old = parse_invite_link('https://nookara.cc/chat#/i/https%3A%2F%2Fchat.ikelene.net/invite/abc')
+        self.assertEqual((old['instance'], old['code']), ('https://chat.ikelene.net', 'abc'))
+        self.assertEqual(parse_invite_link('https://chat.ikelene.net/invite/abc')['instance'], 'https://chat.ikelene.net')
+        self.assertIsNone(parse_invite_link('https://b.test/somewhere'))
+        self.assertIsNone(parse_invite_link('not a link'))
+
+    def test_renamed_fields(self):
+        self.assertEqual(nookara_id({'nookara_id': '5', 'velora_id': '5'}), '5')
+        self.assertEqual(nookara_id({'velora_id': 7}), '7')
+        self.assertIsNone(nookara_id({'id': 'l:3'}))
+        self.assertTrue(is_nookara_account({'kind': 'velora'}))
+        self.assertTrue(is_nookara_account({'kind': 'nookara'}))
+        self.assertFalse(is_nookara_account({'kind': 'local'}))
+
+    def test_pkce(self):
+        verifier, challenge = pkce_pair()
+        self.assertTrue(43 <= len(verifier) <= 128)
+        want = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b'=').decode()
+        self.assertEqual(challenge, want)
+
+
+class DiscoveryTests(Base):
+    def test_prefers_ember_and_falls_back_to_bonfire(self):
+        inst = Instance(self.url, allow_insecure=True)
+        self.assertEqual(inst.discover()['software'], 'ember-server')
+        self.assertEqual(Handler.seen[-1][1], '/.well-known/ember')
+        Handler.responses = {('GET', '/.well-known/ember'): (404, {'error': 'not_found'}),
+                             ('GET', '/.well-known/bonfire'): (200, {'software': 'bonfire-server', 'accounts_mode': 'velora',
+                                                                     'community': {'sid': 's1'}})}
+        inst = Instance(self.url, allow_insecure=True)
+        self.assertEqual(inst.accounts_mode, 'velora')
+        self.assertTrue(inst.uses_nookara_accounts)
+        self.assertEqual(inst.community_id(), 's1')
+        Handler.responses = {('GET', '/.well-known/ember'): (200, {'software': 'other'})}
+        with self.assertRaises(ValueError):
+            Instance(self.url, allow_insecure=True).discover()
+
+    def test_homeserver_properties(self):
+        hs = Homeserver(self.url, allow_insecure=True)
+        self.assertEqual(hs.protocol_version, 2)
+        self.assertEqual(hs.domain, 'b.test')
+        self.assertEqual(hs.address('cabin'), 'cabin@b.test')
+        self.assertEqual(hs.invite_link('cabin', 'K7'), 'https://b.test/i/cabin/K7')
+        self.assertEqual(hs.homeserver_info['theme']['colors']['dark']['accent'], '#ff8800')
+        self.assertEqual([c['address'] for c in hs.listed_servers], ['cabin@b.test'])
+        self.assertFalse(hs.uses_nookara_accounts)
+
+    def test_delegation_is_followed_once(self):
+        Handler.responses = {('GET', '/.well-known/ember'): [(200, {'homeserver': self.url + '/'}), (200, DISCOVERY)]}
+        origin, doc = discover_homeserver(self.url, allow_insecure=True)
+        self.assertEqual((origin, doc['homeserver']['domain']), (self.url, 'b.test'))
+        self.assertEqual([s[1] for s in Handler.seen], ['/.well-known/ember', '/.well-known/ember'])
+
+
+class SignInTests(Base):
+    def test_ticket_sign_in_uses_the_new_route_and_falls_back(self):
+        class Nookara:
+            def post_bonfire_instance_token(self, json):
+                return {'token': 'a.eyJzY3AiOlsiY2hhdCJdfQ.c'}
+        Handler.responses[('POST', '/api/v1/auth/nookara')] = (200, {'session': 'S1', 'user': {'id': 'v:2'}})
+        inst = Instance(self.url, allow_insecure=True)
+        inst.login_with_nookara(Nookara())
+        self.assertEqual(Handler.seen[-1][1], '/api/v1/auth/nookara')
+        self.assertEqual(inst.session, 'S1')
+        Handler.responses[('POST', '/api/v1/auth/nookara')] = (404, {'error': 'not_found'})
+        Handler.responses[('POST', '/api/v1/auth/velora')] = (200, {'session': 'S2', 'user': {'id': 'v:2'}})
+        inst = Instance(self.url, allow_insecure=True)
+        inst.login_with_nookara(Nookara())
+        self.assertEqual([s[1] for s in Handler.seen[-2:]], ['/api/v1/auth/nookara', '/api/v1/auth/velora'])
+        self.assertEqual(inst.session, 'S2')
+
+    def test_oauth_with_pkce(self):
+        hs = Homeserver(self.url, allow_insecure=True)
+        login = hs.start_login('http://localhost:5173/chat/auth/callback.html', login_hint='carol')
+        q = {k: v[0] for k, v in parse_qs(urlsplit(login.url).query).items()}
+        self.assertEqual(urlsplit(login.url).path, '/login')
+        self.assertEqual((q['client_id'], q['code_challenge_method'], q['login_hint']), ('ember', 'S256', 'carol'))
+        want = base64.urlsafe_b64encode(hashlib.sha256(login.verifier.encode()).digest()).rstrip(b'=').decode()
+        self.assertEqual(q['code_challenge'], want)
+        with self.assertRaises(ValueError):
+            login.code_from(login.redirect_uri + '?code=c&state=someone-else')
+        with self.assertRaises(APIError) as ctx:
+            login.code_from(login.redirect_uri + '?error=access_denied&state=' + login.state)
+        self.assertEqual(ctx.exception.error, 'access_denied')
+        seen = []
+        Handler.responses[('POST', '/api/v2/auth/token')] = (200, lambda h, b: seen.append(json.loads(b)) or {
+            'access_token': 'A1', 'refresh_token': 'R1', 'expires_in': 3600, 'account': {'handle': 'carol@b.test'}})
+        stored = []
+        hs.on_tokens = stored.append
+        hs.finish_login(login, f'http://localhost:5173/chat#/auth/callback?code=C0DE&state={login.state}')
+        self.assertEqual(seen[0], {'grant_type': 'authorization_code', 'client_id': 'ember', 'code': 'C0DE',
+                                   'code_verifier': login.verifier, 'redirect_uri': login.redirect_uri})
+        self.assertEqual((hs.session, hs.refresh_token, hs.account['handle']), ('A1', 'R1', 'carol@b.test'))
+        self.assertEqual(stored[0]['refresh_token'], 'R1')
+
+    def test_a_401_refreshes_once_and_rotates(self):
+        hs = Homeserver(self.url, 'OLD', refresh_token='R1', allow_insecure=True)
+        Handler.responses[('GET', '/api/v2/social/friends')] = [(401, {'error': 'invalid_session'}), (200, {'friends': []})]
+        Handler.responses[('POST', '/api/v2/auth/token')] = (200, {'access_token': 'NEW', 'refresh_token': 'R2', 'expires_in': 3600})
+        self.assertEqual(hs.social_friends(), {'friends': []})
+        calls = [(m, p, h.get('Authorization')) for m, p, h, _ in Handler.seen]
+        self.assertEqual(calls, [('GET', '/api/v2/social/friends', 'Bearer OLD'), ('POST', '/api/v2/auth/token', None),
+                                 ('GET', '/api/v2/social/friends', 'Bearer NEW')])
+        self.assertEqual(json.loads(Handler.seen[1][3])['refresh_token'], 'R1')
+        self.assertEqual(hs.tokens['refresh_token'], 'R2')
+        Handler.responses[('GET', '/api/v2/social/friends')] = (401, {'error': 'invalid_session'})
+        Handler.responses[('POST', '/api/v2/auth/token')] = (400, {'error': 'invalid_grant'})
+        with self.assertRaises(APIError) as ctx:
+            hs.social_friends()
+        self.assertEqual(ctx.exception.error, 'invalid_grant')
+
+    def test_cross_homeserver_sign_in(self):
+        home = Homeserver(self.url, 'HOME', allow_insecure=True)
+        here = Homeserver(self.url, allow_insecure=True)
+        Handler.responses[('POST', '/api/v2/auth/remote-token')] = (200, {'token': 'JWT', 'expires_in': 3600})
+        Handler.responses[('POST', '/api/v2/auth/remote')] = (200, {'access_token': 'RA', 'refresh_token': 'RR',
+                                                                     'account': {'id': 'l:5@a.test', 'remote': True}})
+        here.login_remote(home)
+        (_, p1, h1, b1), (_, p2, h2, b2) = Handler.seen[-2:]
+        self.assertEqual((p1, h1['Authorization'], json.loads(b1)), ('/api/v2/auth/remote-token', 'Bearer HOME', {'audience': self.url}))
+        self.assertEqual((p2, h2.get('Authorization'), json.loads(b2)), ('/api/v2/auth/remote', None, {'token': 'JWT'}))
+        self.assertTrue(here.account['remote'])
+        nk = Client('NK', base_url=self.url, allow_insecure=True)
+        here.login_remote(nk)
+        self.assertEqual(Handler.seen[-2][2]['Authorization'], 'Bearer NK')
+
+
+class RouteTests(Base):
+    def test_social_routes_on_both_clients(self):
+        for api in (Homeserver(self.url, 'T', allow_insecure=True), Client('T', base_url=self.url, allow_insecure=True)):
+            Handler.seen.clear()
+            api.social_add_friend('carol@b.test', message='hi')
+            api.social_accept_friend('l:5@b.test')
+            api.social_remove_friend('l:5@b.test')
+            api.social_block('l:5@b.test')
+            api.social_keys('v:2@nookara.cc', fresh=True)
+            api.social_start_dm(['carol@b.test', 'dave@b.test'], name='Trio')
+            api.social_add_dm_members('d1@b.test', 'erin@b.test')
+            api.social_remove_dm_member('d1@b.test', 'l:9@b.test')
+            api.social_rewrap('d1@b.test', 'l:5@b.test', 'k' * 22, {'41': {'e': 'x', 'i': 'y', 'w': 'z'}})
+            api.social_lookup('alice')
+            got = [(m, p) for m, p, _, _ in Handler.seen]
+            self.assertEqual(got, [
+                ('POST', '/api/v2/social/friends'), ('POST', '/api/v2/social/friends/l%3A5%40b.test/accept'),
+                ('DELETE', '/api/v2/social/friends/l%3A5%40b.test'), ('POST', '/api/v2/social/blocks/l%3A5%40b.test'),
+                ('GET', '/api/v2/social/keys/v%3A2%40nookara.cc?fresh=1'), ('POST', '/api/v2/social/dms'),
+                ('POST', '/api/v2/social/dms/d1%40b.test/members'), ('DELETE', '/api/v2/social/dms/d1%40b.test/members/l%3A9%40b.test'),
+                ('POST', '/api/v2/social/dms/d1%40b.test/rewrap'), ('GET', '/api/v2/users/lookup?handle=alice')])
+            self.assertEqual(json.loads(Handler.seen[5][3]), {'members': ['carol@b.test', 'dave@b.test'], 'name': 'Trio'})
+            self.assertEqual(json.loads(Handler.seen[6][3]), {'members': ['erin@b.test']})
+            self.assertNotIn('Authorization', Handler.seen[-1][2])
+        with self.assertRaises(ValueError):
+            Client('T', base_url=self.url, allow_insecure=True).social_add_friend()
+
+    def test_admin_and_account_helpers(self):
+        hs = Homeserver(self.url, 'T', allow_insecure=True)
+        hs.create_registration_invite(max_uses=3)
+        hs.approve_account('l:7')
+        hs.lift_hold('bad.example')
+        hs.update_branding(accent='#112233')
+        hs.upload_branding('icon', ('i.png', b'\x89PNG', 'image/png'))
+        hs.reject_server_request('r1', reason='no')
+        hs.set_password('a long new password', current_password='old password')
+        hs.add_pusher('app.id', 'key/1')
+        hs.remove_pusher('key/1')
+        hs.buy_tier('plus', sid='s0000000001')
+        hs.link_login('corp', return_to='https://nookara.cc/chat')
+        got = [(m, p.split('?')[0]) for m, p, _, _ in Handler.seen]
+        self.assertEqual(got, [
+            ('POST', '/api/v2/homeserver/registration/invites'), ('POST', '/api/v2/homeserver/registration/pending/l%3A7/approve'),
+            ('DELETE', '/api/v2/homeserver/federation/holds/bad.example'), ('PATCH', '/api/v2/homeserver/branding'),
+            ('POST', '/api/v2/homeserver/branding/upload'), ('POST', '/api/v2/homeserver/server-requests/r1/reject'),
+            ('POST', '/api/v2/account/password'), ('POST', '/api/v2/pushers'), ('DELETE', '/api/v2/pushers/key%2F1'),
+            ('POST', '/api/v2/servers/s0000000001/tier'), ('POST', '/login/link/corp')])
+        self.assertIn('kind=icon', Handler.seen[4][1])
+
+    def test_every_new_instance_route_dispatches(self):
+        hs = Homeserver(self.url, 'T', allow_insecure=True)
+        bot = Homeserver(self.url, bot_token='B', allow_insecure=True)
+        v2 = [op for op, r in INSTANCE_OPERATIONS.items() if r['path'].startswith(('/api/v2/', '/i/', '/.well-known/ember'))]
+        self.assertGreater(len(v2), 70)
+        for op in v2:
+            route = INSTANCE_OPERATIONS[op]
+            args = {p['name']: 'x' for p in route['params']}
+            getattr(bot if route['auth'] == 'bot' else hs, op)(**args)
+            self.assertEqual(Handler.seen[-1][0], route['method'], op)
+
+    def test_nookara_payment_links_and_discovery(self):
+        nk = Client('T', base_url=self.url, allow_insecure=True)
+        Handler.responses[('GET', '/ember/payment-links')] = (200, {'links': [{'id': 3}]})
+        self.assertEqual(nk.ember_payment_links(), [{'id': 3}])
+        nk.remove_ember_payment_link(3)
+        self.assertEqual(Handler.seen[-1][:2], ('DELETE', '/ember/payment-links/3'))
+        self.assertEqual(nk.ember_discovery()['software'], 'ember-server')
+
+
+if __name__ == '__main__':
+    unittest.main()

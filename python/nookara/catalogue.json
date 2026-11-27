@@ -48,7 +48,7 @@
         "instance_moved",
         "invalid_instance"
       ],
-      "notes": "Needs Chat (2048). Body {\"instance\": URL}. Returns {token, expires_at, aud}: an EdDSA JWT (10 minutes, single use) made for that one instance. Its scp claim lists the instance scopes the Nookara token holds: chat (Chat), voice (Voice), media (Upload Media), sign (Sign Messages). Hand the JWT to POST INSTANCE/api/v1/auth/velora. Errors: invalid_instance, instance_banned, insufficient_scope, scope_disabled.",
+      "notes": "Needs Chat (2048). Body {\"instance\": URL}. Returns {token, expires_at, aud}: an EdDSA JWT (10 minutes, single use) made for that one instance. Its scp claim lists the instance scopes the Nookara token holds: chat (Chat), voice (Voice), media (Upload Media), sign (Sign Messages). Hand the JWT to POST INSTANCE/api/v1/auth/nookara (the old /api/v1/auth/velora still answers). On a homeserver (protocol_version 2) that hosts its own accounts, sign in there with OAuth + PKCE instead. Errors: invalid_instance, instance_banned, insufficient_scope, scope_disabled.",
       "staffOnly": false,
       "captcha": false,
       "legacy": false
@@ -16479,6 +16479,1080 @@
       "notes": "Public, up to 100 ids (comma separated Nookara ids). Returns {profiles: [{id, username, display_name, pfp}]}. Instances use it to keep names and pictures of Nookara members fresh.",
       "staffOnly": false,
       "captcha": false,
+      "legacy": false
+    },
+    {
+      "operationId": "get_well_known_ember",
+      "group": "ember-homeservers",
+      "method": "GET",
+      "path": "/.well-known/ember",
+      "auth": "none",
+      "scopes": [],
+      "params": [],
+      "query": [],
+      "body": [],
+      "files": [],
+      "errors": [],
+      "notes": "Discovery for the nookara.cc domain (ember-server PROTOCOL 3, 4c): {homeserver: <origin of the nookara.cc homeserver>, protocol: 2, push_gateway, denylist, jwks_uri, social: {api_url, s2s_url, reports_url}}. \"homeserver\" is a delegation: fetch that origin's /.well-known/ember for the homeserver itself. Nookara accounts are alice@nookara.cc there; their friends, keys and DM list stay on Nookara (social.api_url).",
+      "staffOnly": false,
+      "captcha": false,
+      "source": "routes/ember-homeservers.js:28",
+      "legacy": false
+    },
+    {
+      "operationId": "get_well_known_ember_jwks_json",
+      "group": "ember-homeservers",
+      "method": "GET",
+      "path": "/.well-known/ember/jwks.json",
+      "auth": "none",
+      "scopes": [],
+      "params": [],
+      "query": [],
+      "body": [],
+      "files": [],
+      "errors": [],
+      "notes": "The same Ed25519 identity keys as /.well-known/bonfire/jwks.json (the old path keeps working). Homeservers list it in federation.extra_jwks so Nookara may sign for nookara.cc.",
+      "staffOnly": false,
+      "captcha": false,
+      "source": "server.js:163",
+      "legacy": false
+    },
+    {
+      "operationId": "get_well_known_ember_denylist",
+      "group": "ember-homeservers",
+      "method": "GET",
+      "path": "/.well-known/ember/denylist",
+      "auth": "none",
+      "scopes": [],
+      "params": [],
+      "query": [],
+      "body": [],
+      "files": [],
+      "errors": [],
+      "notes": "The shared deny list homeservers follow (PROTOCOL 4b): {updated_at, domains, networks, accounts, first_seen, signature}. Signed with the identity key (Ed25519 over the sorted-keys JSON without signature).",
+      "staffOnly": false,
+      "captcha": false,
+      "source": "routes/ember-homeservers.js:29",
+      "legacy": false
+    },
+    {
+      "operationId": "get_ember_denylist",
+      "group": "ember-homeservers",
+      "method": "GET",
+      "path": "/ember/denylist",
+      "auth": "none",
+      "scopes": [],
+      "params": [],
+      "query": [],
+      "body": [],
+      "files": [],
+      "errors": [],
+      "notes": "The deny list for people: {generated_at, categories, entries}. A browser gets a page (en/de/pt).",
+      "staffOnly": false,
+      "captcha": false,
+      "source": "routes/ember-homeservers.js:111",
+      "legacy": false
+    },
+    {
+      "operationId": "post_ember_denylist_appeal",
+      "group": "ember-homeservers",
+      "method": "POST",
+      "path": "/ember/denylist/appeal",
+      "auth": "none",
+      "scopes": [],
+      "params": [],
+      "query": [],
+      "body": [
+        "entry",
+        "contact",
+        "message"
+      ],
+      "files": [],
+      "errors": [
+        "rate_limited"
+      ],
+      "notes": "Appeal a deny-list entry (5 an hour per address, captcha).",
+      "staffOnly": false,
+      "captcha": true,
+      "source": "routes/ember-homeservers.js:112",
+      "legacy": false
+    },
+    {
+      "operationId": "get_api_v2_users_lookup",
+      "group": "ember-social",
+      "method": "GET",
+      "path": "/api/v2/users/lookup",
+      "auth": "none",
+      "scopes": [],
+      "params": [],
+      "query": [
+        "handle"
+      ],
+      "body": [],
+      "files": [],
+      "errors": [
+        "user_not_found",
+        "wrong_homeserver",
+        "rate_limited"
+      ],
+      "notes": "Find a Nookara account by handle (alice or alice@nookara.cc): {id: \"v:2@nookara.cc\", handle, display_name, avatar_url}. Public, 60 a minute per address. Every homeserver answers the same route for its own accounts.",
+      "staffOnly": false,
+      "captcha": false,
+      "source": "routes/ember-social.js:65",
+      "legacy": false
+    },
+    {
+      "operationId": "post_api_v2_auth_remote_token",
+      "group": "ember-social",
+      "method": "POST",
+      "path": "/api/v2/auth/remote-token",
+      "auth": "bearer",
+      "scopes": [
+        "CHAT"
+      ],
+      "params": [],
+      "query": [],
+      "body": [
+        "audience"
+      ],
+      "files": [],
+      "errors": [
+        "invalid_audience",
+        "rate_limited"
+      ],
+      "notes": "Cross-homeserver sign-in (PROTOCOL 4b): {audience: \"https://b.example\"} -> {token, expires_in}. An ember-remote+jwt for that homeserver only; hand it to POST <audience>/api/v2/auth/remote for an access + refresh token there. Use it to open a DM hosted on another homeserver.",
+      "staffOnly": false,
+      "captcha": false,
+      "source": "routes/ember-social.js:73",
+      "legacy": false
+    },
+    {
+      "operationId": "get_api_v2_social_friends",
+      "group": "ember-social",
+      "method": "GET",
+      "path": "/api/v2/social/friends",
+      "auth": "bearer",
+      "scopes": [
+        "FRIENDS_READ"
+      ],
+      "params": [],
+      "query": [],
+      "body": [],
+      "files": [],
+      "errors": [],
+      "notes": "{friends, incoming, outgoing, blocked}: each {id, handle, display_name, avatar_url, since} (requests also message; friends presence: {status} when known). Includes accounts on other homeservers (carol@b.test). The gateway sends social_friends_update and social_presence.",
+      "staffOnly": false,
+      "captcha": false,
+      "source": "routes/ember-social.js:75",
+      "legacy": false
+    },
+    {
+      "operationId": "post_api_v2_social_friends",
+      "group": "ember-social",
+      "method": "POST",
+      "path": "/api/v2/social/friends",
+      "auth": "bearer",
+      "scopes": [
+        "FRIENDS_MANAGE"
+      ],
+      "params": [],
+      "query": [],
+      "body": [
+        "handle",
+        "id",
+        "message"
+      ],
+      "files": [],
+      "errors": [
+        "cannot_friend_yourself",
+        "user_not_found",
+        "blocked",
+        "user_blocked",
+        "too_many_friends",
+        "rate_limited"
+      ],
+      "notes": "Ask someone to be friends: {handle: \"bob\" | \"carol@b.test\"} or {id}, optional message -> {status: \"pending\" | \"friends\", friend}. Asking someone who already asked you accepts.",
+      "staffOnly": false,
+      "captcha": false,
+      "source": "routes/ember-social.js:76",
+      "legacy": false
+    },
+    {
+      "operationId": "post_api_v2_social_friends_by_id_accept",
+      "group": "ember-social",
+      "method": "POST",
+      "path": "/api/v2/social/friends/:id/accept",
+      "auth": "bearer",
+      "scopes": [
+        "FRIENDS_MANAGE"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "optional": false
+        }
+      ],
+      "query": [],
+      "body": [],
+      "files": [],
+      "errors": [
+        "no_request"
+      ],
+      "notes": "Accept a request: {status: \"friends\", friend}. :id is a stable id (v:3@nookara.cc, l:5@b.test).",
+      "staffOnly": false,
+      "captcha": false,
+      "source": "routes/ember-social.js:77",
+      "legacy": false
+    },
+    {
+      "operationId": "delete_api_v2_social_friends_by_id",
+      "group": "ember-social",
+      "method": "DELETE",
+      "path": "/api/v2/social/friends/:id",
+      "auth": "bearer",
+      "scopes": [
+        "FRIENDS_MANAGE"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "optional": false
+        }
+      ],
+      "query": [],
+      "body": [],
+      "files": [],
+      "errors": [
+        "not_friends"
+      ],
+      "notes": "Unfriend, take a request back or turn one down. Answers the lists again.",
+      "staffOnly": false,
+      "captcha": false,
+      "source": "routes/ember-social.js:78",
+      "legacy": false
+    },
+    {
+      "operationId": "post_api_v2_social_blocks_by_id",
+      "group": "ember-social",
+      "method": "POST",
+      "path": "/api/v2/social/blocks/:id",
+      "auth": "bearer",
+      "scopes": [
+        "BLOCKS_MANAGE"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "optional": false
+        }
+      ],
+      "query": [],
+      "body": [],
+      "files": [],
+      "errors": [],
+      "notes": "Block (ends any friendship or request). Answers the lists. Needs Manage Blocked People (or Manage Friends).",
+      "staffOnly": false,
+      "captcha": false,
+      "source": "routes/ember-social.js:79",
+      "legacy": false
+    },
+    {
+      "operationId": "delete_api_v2_social_blocks_by_id",
+      "group": "ember-social",
+      "method": "DELETE",
+      "path": "/api/v2/social/blocks/:id",
+      "auth": "bearer",
+      "scopes": [
+        "BLOCKS_MANAGE"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "optional": false
+        }
+      ],
+      "query": [],
+      "body": [],
+      "files": [],
+      "errors": [
+        "not_blocked"
+      ],
+      "notes": "Unblock. Answers the lists.",
+      "staffOnly": false,
+      "captcha": false,
+      "source": "routes/ember-social.js:80",
+      "legacy": false
+    },
+    {
+      "operationId": "get_api_v2_social_dms",
+      "group": "ember-social",
+      "method": "GET",
+      "path": "/api/v2/social/dms",
+      "auth": "bearer",
+      "scopes": [
+        "VMAIL_READ"
+      ],
+      "params": [],
+      "query": [],
+      "body": [],
+      "files": [],
+      "errors": [],
+      "notes": "{dms: [...]}, newest first: Nookara's own DMs and group chats, and pointers to DMs hosted on other homeservers (hosted_here false; open them there with a remote token). A dm is {id: \"<id>@<host domain>\", host, host_origin, hosted_here, group, name, owner, sid, channel, members, unread, mention, last_message_id, e2ee}. Every DM is end-to-end encrypted (nke1): messages are sealed envelopes made by clients; the server never sees plain text.",
+      "staffOnly": false,
+      "captcha": false,
+      "source": "routes/ember-social.js:82",
+      "legacy": false
+    },
+    {
+      "operationId": "post_api_v2_social_dms",
+      "group": "ember-social",
+      "method": "POST",
+      "path": "/api/v2/social/dms",
+      "auth": "bearer",
+      "scopes": [
+        "VMAIL_SEND"
+      ],
+      "params": [],
+      "query": [],
+      "body": [
+        "members",
+        "member_ids",
+        "name",
+        "group"
+      ],
+      "files": [],
+      "errors": [
+        "invalid_members",
+        "user_not_found",
+        "dm_not_allowed",
+        "user_blocked",
+        "rate_limited"
+      ],
+      "notes": "Start a DM: {members: [handle], member_ids?, name?, group?} -> {dm, created}. One other member and no group: a two-person DM (an existing one is returned, created false). More members (10 at most) make a group. The other side's dm_from setting decides who may start one. Every DM is end-to-end encrypted (nke1): messages are sealed envelopes made by clients; the server never sees plain text.",
+      "staffOnly": false,
+      "captcha": false,
+      "source": "routes/ember-social.js:83",
+      "legacy": false
+    },
+    {
+      "operationId": "get_api_v2_social_dms_by_id",
+      "group": "ember-social",
+      "method": "GET",
+      "path": "/api/v2/social/dms/:id",
+      "auth": "bearer",
+      "scopes": [
+        "VMAIL_READ"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "optional": false
+        }
+      ],
+      "query": [],
+      "body": [],
+      "files": [],
+      "errors": [
+        "dm_not_found"
+      ],
+      "notes": "{dm}.",
+      "staffOnly": false,
+      "captcha": false,
+      "source": "routes/ember-social.js:87",
+      "legacy": false
+    },
+    {
+      "operationId": "patch_api_v2_social_dms_by_id",
+      "group": "ember-social",
+      "method": "PATCH",
+      "path": "/api/v2/social/dms/:id",
+      "auth": "bearer",
+      "scopes": [
+        "VMAIL_SEND"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "optional": false
+        }
+      ],
+      "query": [],
+      "body": [
+        "name"
+      ],
+      "files": [],
+      "errors": [
+        "not_a_group",
+        "not_hosted_here"
+      ],
+      "notes": "Rename a group: {name} -> {dm}.",
+      "staffOnly": false,
+      "captcha": false,
+      "source": "routes/ember-social.js:88",
+      "legacy": false
+    },
+    {
+      "operationId": "post_api_v2_social_dms_by_id_members",
+      "group": "ember-social",
+      "method": "POST",
+      "path": "/api/v2/social/dms/:id/members",
+      "auth": "bearer",
+      "scopes": [
+        "VMAIL_SEND"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "optional": false
+        }
+      ],
+      "query": [],
+      "body": [
+        "members",
+        "member_ids"
+      ],
+      "files": [],
+      "errors": [
+        "owner_only",
+        "already_member",
+        "group_full",
+        "not_a_group",
+        "not_hosted_here",
+        "dm_not_allowed"
+      ],
+      "notes": "Add people to a group (its owner): {members: [handle], member_ids?} -> {dm}. Someone added later can open what is sent from then on.",
+      "staffOnly": false,
+      "captcha": false,
+      "source": "routes/ember-social.js:89",
+      "legacy": false
+    },
+    {
+      "operationId": "delete_api_v2_social_dms_by_id_members_by_member",
+      "group": "ember-social",
+      "method": "DELETE",
+      "path": "/api/v2/social/dms/:id/members/:member",
+      "auth": "bearer",
+      "scopes": [
+        "VMAIL_SEND"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "optional": false
+        },
+        {
+          "name": "member",
+          "optional": false
+        }
+      ],
+      "query": [],
+      "body": [],
+      "files": [],
+      "errors": [
+        "owner_only",
+        "not_a_member",
+        "cannot_remove_yourself",
+        "not_hosted_here"
+      ],
+      "notes": "Remove someone from a group (its owner) -> {dm}.",
+      "staffOnly": false,
+      "captcha": false,
+      "source": "routes/ember-social.js:93",
+      "legacy": false
+    },
+    {
+      "operationId": "post_api_v2_social_dms_by_id_leave",
+      "group": "ember-social",
+      "method": "POST",
+      "path": "/api/v2/social/dms/:id/leave",
+      "auth": "bearer",
+      "scopes": [
+        "VMAIL_SEND"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "optional": false
+        }
+      ],
+      "query": [],
+      "body": [],
+      "files": [],
+      "errors": [
+        "not_a_group"
+      ],
+      "notes": "Leave a group -> {ok, hosted_here}. For a DM hosted elsewhere it drops the pointer here.",
+      "staffOnly": false,
+      "captcha": false,
+      "source": "routes/ember-social.js:94",
+      "legacy": false
+    },
+    {
+      "operationId": "post_api_v2_social_dms_by_id_read",
+      "group": "ember-social",
+      "method": "POST",
+      "path": "/api/v2/social/dms/:id/read",
+      "auth": "bearer",
+      "scopes": [
+        "VMAIL_READ"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "optional": false
+        }
+      ],
+      "query": [],
+      "body": [],
+      "files": [],
+      "errors": [],
+      "notes": "Mark read -> {dm}.",
+      "staffOnly": false,
+      "captcha": false,
+      "source": "routes/ember-social.js:95",
+      "legacy": false
+    },
+    {
+      "operationId": "get_api_v2_social_profile_by_id",
+      "group": "ember-social",
+      "method": "GET",
+      "path": "/api/v2/social/profile/:id",
+      "auth": "bearer",
+      "scopes": [],
+      "params": [
+        {
+          "name": "id",
+          "optional": false
+        }
+      ],
+      "query": [],
+      "body": [],
+      "files": [],
+      "errors": [
+        "user_not_found"
+      ],
+      "notes": "{profile: {id, handle, display_name, avatar_url, bio, pronouns, banner_url, color, presence, updated_at}} of anyone (another homeserver's account is fetched and kept 10 minutes; stale: true when only an old copy could be had).",
+      "staffOnly": false,
+      "captcha": false,
+      "source": "routes/ember-social.js:97",
+      "legacy": false
+    },
+    {
+      "operationId": "get_api_v2_social_keys_by_id",
+      "group": "ember-social",
+      "method": "GET",
+      "path": "/api/v2/social/keys/:id",
+      "auth": "bearer",
+      "scopes": [
+        "VMAIL_READ"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "optional": false
+        }
+      ],
+      "query": [
+        "fresh"
+      ],
+      "body": [],
+      "files": [],
+      "errors": [
+        "user_not_found",
+        "homeserver_unreachable"
+      ],
+      "notes": "An account's nke1 key document (PROTOCOL 4c.6): {id, format: \"nke1\", owner, keys, clients, clients_sig, clients_seq, past}. ?fresh=1 asks the other homeserver again. Check owner, kids and clients_sig yourself before sealing to it.",
+      "staffOnly": false,
+      "captcha": false,
+      "source": "routes/ember-social.js:98",
+      "legacy": false
+    },
+    {
+      "operationId": "put_api_v2_social_keys",
+      "group": "ember-social",
+      "method": "PUT",
+      "path": "/api/v2/social/keys",
+      "auth": "bearer",
+      "scopes": [],
+      "params": [],
+      "query": [],
+      "body": [],
+      "files": [],
+      "errors": [
+        "use_nookara_api"
+      ],
+      "notes": "Retired: always 400 use_nookara_api. Nookara accounts make and change their keys at /im/keys (= /api/v2/social/e2ee).",
+      "staffOnly": false,
+      "captcha": false,
+      "source": "routes/ember-social.js:100",
+      "legacy": true
+    },
+    {
+      "operationId": "get_api_v2_social_e2ee_me",
+      "group": "ember-social",
+      "method": "GET",
+      "path": "/api/v2/social/e2ee/me",
+      "auth": "bearer",
+      "scopes": [],
+      "params": [],
+      "query": [],
+      "body": [],
+      "files": [],
+      "errors": [],
+      "notes": "The same router as /im/keys (docs/E2EE.md): do I have DM keys, and how are they locked. Nookara also takes 6-digit PINs; a homeserver only takes passphrases.",
+      "staffOnly": false,
+      "captcha": false,
+      "source": "routes/e2ee.js:59",
+      "legacy": false
+    },
+    {
+      "operationId": "post_api_v2_social_e2ee",
+      "group": "ember-social",
+      "method": "POST",
+      "path": "/api/v2/social/e2ee",
+      "auth": "bearer",
+      "scopes": [],
+      "params": [],
+      "query": [],
+      "body": [
+        "enc_pub",
+        "sig_pub",
+        "passcode",
+        "recovery",
+        "replace"
+      ],
+      "files": [],
+      "errors": [],
+      "notes": "Make (or, with replace, remake) the account's DM keys: public halves plus two locked blobs. Nookara's own apps only (own_clients_only otherwise).",
+      "staffOnly": false,
+      "captcha": false,
+      "source": "routes/e2ee.js:77",
+      "legacy": false,
+      "surface": "website"
+    },
+    {
+      "operationId": "post_api_v2_social_e2ee_unlock",
+      "group": "ember-social",
+      "method": "POST",
+      "path": "/api/v2/social/e2ee/unlock",
+      "auth": "bearer",
+      "scopes": [],
+      "params": [],
+      "query": [],
+      "body": [
+        "kind",
+        "auth"
+      ],
+      "files": [],
+      "errors": [],
+      "notes": "{kind: \"passcode\" | \"recovery\", auth} -> {iv, ct}, the locked keys.",
+      "staffOnly": false,
+      "captcha": false,
+      "source": "routes/e2ee.js:111",
+      "legacy": false
+    },
+    {
+      "operationId": "put_api_v2_social_e2ee_backup",
+      "group": "ember-social",
+      "method": "PUT",
+      "path": "/api/v2/social/e2ee/backup",
+      "auth": "bearer",
+      "scopes": [],
+      "params": [],
+      "query": [],
+      "body": [
+        "kind",
+        "ts",
+        "proof"
+      ],
+      "files": [],
+      "errors": [],
+      "notes": "A new passcode or recovery code (own clients only).",
+      "staffOnly": false,
+      "captcha": false,
+      "source": "routes/e2ee.js:135",
+      "legacy": false,
+      "surface": "website"
+    },
+    {
+      "operationId": "put_api_v2_social_e2ee_clients",
+      "group": "ember-social",
+      "method": "PUT",
+      "path": "/api/v2/social/e2ee/clients",
+      "auth": "bearer",
+      "scopes": [],
+      "params": [],
+      "query": [],
+      "body": [
+        "doc",
+        "sig"
+      ],
+      "files": [],
+      "errors": [],
+      "notes": "The signed list of linked clients (own clients only).",
+      "staffOnly": false,
+      "captcha": false,
+      "source": "routes/e2ee.js:192",
+      "legacy": false,
+      "surface": "website"
+    },
+    {
+      "operationId": "post_api_v2_social_e2ee_link",
+      "group": "ember-social",
+      "method": "POST",
+      "path": "/api/v2/social/e2ee/link",
+      "auth": "bearer",
+      "scopes": [],
+      "params": [],
+      "query": [],
+      "body": [
+        "enc_pub",
+        "sig_pub",
+        "label"
+      ],
+      "files": [],
+      "errors": [],
+      "notes": "A new device or App asks for the keys: {code, kind, expires_at}; approve it on a device that has them.",
+      "staffOnly": false,
+      "captcha": false,
+      "source": "routes/e2ee.js:201",
+      "legacy": false
+    },
+    {
+      "operationId": "get_api_v2_social_e2ee_link_by_code",
+      "group": "ember-social",
+      "method": "GET",
+      "path": "/api/v2/social/e2ee/link/:code",
+      "auth": "bearer",
+      "scopes": [],
+      "params": [
+        {
+          "name": "code",
+          "optional": false
+        }
+      ],
+      "query": [],
+      "body": [],
+      "files": [],
+      "errors": [],
+      "notes": "The link request's state and, once approved, the sealed keys.",
+      "staffOnly": false,
+      "captcha": false,
+      "source": "routes/e2ee.js:233",
+      "legacy": false
+    },
+    {
+      "operationId": "post_api_v2_social_e2ee_link_by_code_approve",
+      "group": "ember-social",
+      "method": "POST",
+      "path": "/api/v2/social/e2ee/link/:code/approve",
+      "auth": "bearer",
+      "scopes": [],
+      "params": [
+        {
+          "name": "code",
+          "optional": false
+        }
+      ],
+      "query": [],
+      "body": [
+        "sealed"
+      ],
+      "files": [],
+      "errors": [],
+      "notes": "Approve a link (own clients only).",
+      "staffOnly": false,
+      "captcha": false,
+      "source": "routes/e2ee.js:238",
+      "legacy": false,
+      "surface": "website"
+    },
+    {
+      "operationId": "post_api_v2_social_e2ee_link_by_code_deny",
+      "group": "ember-social",
+      "method": "POST",
+      "path": "/api/v2/social/e2ee/link/:code/deny",
+      "auth": "bearer",
+      "scopes": [],
+      "params": [
+        {
+          "name": "code",
+          "optional": false
+        }
+      ],
+      "query": [],
+      "body": [],
+      "files": [],
+      "errors": [],
+      "notes": "Deny a link (own clients only).",
+      "staffOnly": false,
+      "captcha": false,
+      "source": "routes/e2ee.js:257",
+      "legacy": false,
+      "surface": "website"
+    },
+    {
+      "operationId": "get_ember_payment_links",
+      "group": "ember-services",
+      "method": "GET",
+      "path": "/ember/payment-links",
+      "auth": "bearer",
+      "scopes": [],
+      "params": [],
+      "query": [],
+      "body": [],
+      "files": [],
+      "errors": [],
+      "notes": "Homeserver accounts this Nookara account pays for (PROTOCOL 19.0c): {links: [{id, instance, account, handle, created_at}]}. Shown in Connected Apps.",
+      "staffOnly": false,
+      "captcha": false,
+      "source": "routes/ember-services.js:155",
+      "legacy": false
+    },
+    {
+      "operationId": "delete_ember_payment_links_by_id",
+      "group": "ember-services",
+      "method": "DELETE",
+      "path": "/ember/payment-links/:id",
+      "auth": "bearer",
+      "scopes": [],
+      "params": [
+        {
+          "name": "id",
+          "optional": false
+        }
+      ],
+      "query": [],
+      "body": [],
+      "files": [],
+      "errors": [
+        "not_found"
+      ],
+      "notes": "Stop paying for that account: the homeserver is told at once and its next pay request for it is refused (payment_link_missing).",
+      "staffOnly": false,
+      "captcha": false,
+      "source": "routes/ember-services.js:156",
+      "legacy": false
+    },
+    {
+      "operationId": "get_ember_payments_link_info",
+      "group": "ember-services",
+      "method": "GET",
+      "path": "/ember/payments/link/info",
+      "auth": "none",
+      "scopes": [],
+      "params": [],
+      "query": [
+        "instance",
+        "account",
+        "handle",
+        "return_to"
+      ],
+      "body": [],
+      "files": [],
+      "errors": [],
+      "notes": "What the payment-link consent page asks about: {instance: {url, name}, account, handle}. The homeserver starts this with POST /api/v2/account/payments/link.",
+      "staffOnly": false,
+      "captcha": false,
+      "source": "routes/ember-services.js:147",
+      "legacy": false
+    },
+    {
+      "operationId": "post_ember_payments_link",
+      "group": "ember-services",
+      "method": "POST",
+      "path": "/ember/payments/link",
+      "auth": "bearer",
+      "scopes": [
+        "CURRENCY_PAY"
+      ],
+      "params": [],
+      "query": [],
+      "body": [
+        "instance",
+        "account",
+        "handle",
+        "state",
+        "return_to"
+      ],
+      "files": [],
+      "errors": [],
+      "notes": "Agree on the consent page -> {redirect} back to the homeserver with a signed ember-payment-link+jwt.",
+      "staffOnly": false,
+      "captcha": false,
+      "source": "routes/ember-services.js:151",
+      "legacy": false,
+      "surface": "website"
+    },
+    {
+      "operationId": "get_well_known_openid_configuration",
+      "group": "oidc",
+      "method": "GET",
+      "path": "/.well-known/openid-configuration",
+      "auth": "none",
+      "scopes": [],
+      "params": [],
+      "query": [],
+      "body": [],
+      "files": [],
+      "errors": [],
+      "notes": "Sign in with Nookara (OpenID Connect, docs/OIDC.md). Issuer https://nookara.cc; client id = an App id. Homeservers use this for their \"Nookara\" login method.",
+      "staffOnly": false,
+      "captcha": false,
+      "source": "server.js:376",
+      "legacy": false
+    },
+    {
+      "operationId": "get_oauth_jwks",
+      "group": "oidc",
+      "method": "GET",
+      "path": "/oauth/jwks",
+      "auth": "none",
+      "scopes": [],
+      "params": [],
+      "query": [],
+      "body": [],
+      "files": [],
+      "errors": [],
+      "notes": "Keys for id_tokens (RS256) and the Ed25519 identity key.",
+      "staffOnly": false,
+      "captcha": false,
+      "source": "routes/oidc.js:98",
+      "legacy": false
+    },
+    {
+      "operationId": "get_oauth_authorize",
+      "group": "oidc",
+      "method": "GET",
+      "path": "/oauth/authorize",
+      "auth": "none",
+      "scopes": [],
+      "params": [],
+      "query": [
+        "response_type",
+        "client_id",
+        "redirect_uri",
+        "scope",
+        "state",
+        "nonce",
+        "code_challenge",
+        "code_challenge_method",
+        "prompt"
+      ],
+      "body": [],
+      "files": [],
+      "errors": [],
+      "notes": "Browser page. scope openid profile [email]. PKCE S256 is required without a client secret. prompt=login shows the sign-in form instead of a saved account; prompt=none answers interaction_required.",
+      "staffOnly": false,
+      "captcha": false,
+      "source": "routes/oidc.js:100",
+      "legacy": false
+    },
+    {
+      "operationId": "post_oauth_token",
+      "group": "oidc",
+      "method": "POST",
+      "path": "/oauth/token",
+      "auth": "none",
+      "scopes": [],
+      "params": [],
+      "query": [],
+      "body": [
+        "grant_type",
+        "code",
+        "redirect_uri",
+        "code_verifier",
+        "refresh_token",
+        "client_id",
+        "client_secret"
+      ],
+      "files": [],
+      "errors": [
+        "invalid_grant",
+        "invalid_client",
+        "invalid_request"
+      ],
+      "notes": "Form-encoded. authorization_code -> {access_token, token_type, expires_in: 86400, refresh_token, id_token, scope}; refresh_token -> new tokens, the old refresh token stops working (rotation). Refresh tokens last 90 days.",
+      "staffOnly": false,
+      "captcha": false,
+      "source": "routes/oidc.js:178",
+      "legacy": false
+    },
+    {
+      "operationId": "get_oauth_userinfo",
+      "group": "oidc",
+      "method": "GET",
+      "path": "/oauth/userinfo",
+      "auth": "bearer",
+      "scopes": [],
+      "params": [],
+      "query": [],
+      "body": [],
+      "files": [],
+      "errors": [],
+      "notes": "The person's claims: sub, preferred_username, name, picture, email (when granted).",
+      "staffOnly": false,
+      "captcha": false,
+      "source": "routes/oidc.js:261",
+      "legacy": false
+    },
+    {
+      "operationId": "post_oauth_userinfo",
+      "group": "oidc",
+      "method": "POST",
+      "path": "/oauth/userinfo",
+      "auth": "bearer",
+      "scopes": [],
+      "params": [],
+      "query": [],
+      "body": [],
+      "files": [],
+      "errors": [],
+      "notes": "As GET.",
+      "staffOnly": false,
+      "captcha": false,
+      "source": "routes/oidc.js:262",
+      "legacy": false
+    },
+    {
+      "operationId": "get_admin_ember_s2s_holds",
+      "group": "staff",
+      "method": "GET",
+      "path": "/admin/ember/s2s/holds",
+      "auth": "bearer",
+      "scopes": [],
+      "params": [],
+      "query": [],
+      "body": [],
+      "files": [],
+      "errors": [],
+      "notes": "Staff: homeservers on hold or throttled by Nookara's s2s limits.",
+      "staffOnly": true,
+      "captcha": false,
+      "source": "routes/ember-services.js:180",
+      "legacy": false
+    },
+    {
+      "operationId": "delete_admin_ember_s2s_holds_by_domain",
+      "group": "staff",
+      "method": "DELETE",
+      "path": "/admin/ember/s2s/holds/:domain",
+      "auth": "bearer",
+      "scopes": [],
+      "params": [
+        {
+          "name": "domain",
+          "optional": false
+        }
+      ],
+      "query": [],
+      "body": [],
+      "files": [],
+      "errors": [],
+      "notes": "Staff: lift a hold.",
+      "staffOnly": true,
+      "captcha": false,
+      "source": "routes/ember-services.js:181",
       "legacy": false
     }
   ],

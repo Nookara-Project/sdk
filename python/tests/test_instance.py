@@ -86,7 +86,7 @@ class InstanceRestTests(unittest.TestCase):
         mint.assert_called_once_with(json={'instance': self.base})
         self.assertEqual(result['session'], SESSION)
         method, path, headers, body = Handler.seen[-1]
-        self.assertEqual((method, path), ('POST', '/api/v1/auth/velora'))
+        self.assertEqual((method, path), ('POST', '/api/v1/auth/nookara'))
         self.assertNotIn('Authorization', headers)
         self.assertEqual(json.loads(body), {'token': 'ticket.jwt.sig'})
         for _, _, h, b in Handler.seen:
