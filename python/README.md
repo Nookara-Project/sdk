@@ -160,8 +160,10 @@ keys = hs.social_keys("l:5@b.example")              # nke1 key document: check o
 
 **DMs are end-to-end encrypted.** Every DM's messages are sealed `nke1` envelopes
 (`{v: 2, ct, iv, commit, sig, signer, wraps}`, PROTOCOL 4d) posted as `enc` to
-`/api/v1/channels/<dm channel>/messages` on the DM's host; the host refuses plain text
-(`400 e2ee_required`). This package lists, starts and manages DMs and serves the key
+`/api/v1/channels/<dm channel>/messages` on the DM's host. A host with
+`dms.require_encryption` in its discovery document refuses plain text (`400 e2ee_required`).
+Elsewhere plain text works while someone in the DM has no keys, or with `unencrypted: true`
+where the host says `dms.choose_unencrypted`. This package lists, starts and manages DMs and serves the key
 routes (`social_keys`, `social_e2ee_me`, `social_rewrap*`), but does not seal or open v2
 DM messages for you. A DM hosted on another homeserver (`hosted_here: False`) is opened
 there: `Homeserver(dm["host_origin"]).login_remote(hs)`. Reports go to the sender's homeserver
