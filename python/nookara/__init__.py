@@ -2,7 +2,7 @@
 from ._origin import normalize_origin
 from ._version import __version__
 from .ember import Ember
-from .homeserver import (Homeserver, HomeserverLogin, discover_homeserver, format_address, invite_link,
+from .homeserver import (DeviceLogin, Homeserver, HomeserverLogin, discover_homeserver, format_address, invite_link,
                          is_nookara_account, nookara_id, parse_address, parse_invite_link, pkce_pair)
 from .social import SocialAPI
 from .botpayments import (BotClient, BuyerError, InvalidBotToken, InvalidPaymentRequest, MerchantUnavailable, NotCancellable,
@@ -42,5 +42,5 @@ __all__ = ["EncryptedDMs", "KeyChanged", "APIError", "ScopeError", "Client", "Tr
            "effective_channel_permissions", "EMBER_PERMISSION_EVENTS", "EMBER_PERMISSION_ERRORS", "is_earlier_reply",
            "mention", "channel_mention", "role_mention", "parse_mentions", "mentions_user", "plain_text",
            "message_link", "parse_message_link",
-           "Homeserver", "HomeserverLogin", "SocialAPI", "discover_homeserver", "parse_address", "format_address",
+           "Homeserver", "HomeserverLogin", "DeviceLogin", "SocialAPI", "discover_homeserver", "parse_address", "format_address",
            "invite_link", "parse_invite_link", "nookara_id", "is_nookara_account", "pkce_pair"]

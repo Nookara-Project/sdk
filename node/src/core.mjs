@@ -147,6 +147,16 @@ export class Client {
   delete_personal_emoji(eid) { return this.request('DELETE', `/chat/personal-emojis/${encodeURIComponent(eid)}`); }
   // link pills (0.1.8): what a link to a channel / message on a Nookara server is called ({ server, channel | null, joined })
   link_info(sid, cid) { return this.request('GET', `/chat/link-info/${encodeURIComponent(sid)}/${encodeURIComponent(String(cid).split('|').pop())}`); }
+  // games played outside Hyperfocus (0.3.0), as Ember saved them from your activity (needs Chat)
+  played_games() { return this.request('GET', '/chat/games'); }
+  hide_played_game(id, hidden = true) { return this.request('PATCH', `/chat/games/${encodeURIComponent(id)}`, { json: { hidden: !!hidden } }); }
+  async forget_played_game(id) {
+    if (id == null || id === '') throw new TypeError('Pass a game id (forget_played_games() deletes them all)');
+    return this.request('DELETE', `/chat/games/${encodeURIComponent(id)}`);
+  }
+  forget_played_games() { return this.request('DELETE', '/chat/games'); }
+  save_played_games(on = true) { return this.request('PATCH', '/chat/settings', { json: { save_games: !!on } }); }
+  async games_of(username) { return (await this.request('GET', `/hyperfocus/profile/${encodeURIComponent(username)}`, { auth: false })).other_games || []; }
   // clone locks (0.1.6): Lock my emojis and stickers, and may a picture be copied?
   lock_my_emojis(on = true) { return this.request('PATCH', '/chat/settings', { json: { lock_emojis: !!on } }); }
   async clone_check(picture, velora_id) {
@@ -504,6 +514,21 @@ const SOCIAL = {
   social_block(id) { return this.request('POST', `/api/v2/social/blocks/${seg(id)}`); },
   social_unblock(id) { return this.request('DELETE', `/api/v2/social/blocks/${seg(id)}`); },
   social_profile(id) { return this.request('GET', `/api/v2/social/profile/${seg(id)}`); },
+  // custom profile fields (0.3.0): no id = your own
+  async profile_fields(id = null, { fresh = false } = {}) {
+    const d = id == null ? await this.request('GET', '/api/v2/profile/fields') : await this.request('GET', `/api/v2/social/profile/${seg(id)}/fields`, { query: fresh ? { fresh: 1 } : undefined });
+    return d.fields;
+  },
+  async profile_field(key, id = null) {
+    try {
+      return (await this.request('GET', id == null ? `/api/v2/profile/fields/${seg(key)}` : `/api/v2/social/profile/${seg(id)}/fields/${seg(key)}`)).value;
+    } catch (e) { if (e instanceof APIError && e.error === 'field_not_found') return undefined; throw e; }
+  },
+  set_profile_field(key, value) {
+    if (value === undefined) return Promise.reject(new TypeError('Pass a value (delete_profile_field removes one)'));
+    return this.request('PUT', `/api/v2/profile/fields/${seg(key)}`, { json: { value } });
+  },
+  delete_profile_field(key) { return this.request('DELETE', `/api/v2/profile/fields/${seg(key)}`); },
   social_keys(id, { fresh = false } = {}) { return this.request('GET', `/api/v2/social/keys/${seg(id)}`, { query: fresh ? { fresh: 1 } : undefined }); },
   social_dms() { return this.request('GET', '/api/v2/social/dms'); },
   social_dm(id) { return this.request('GET', `/api/v2/social/dms/${seg(id)}`); },
@@ -605,7 +630,40 @@ export class Homeserver {
   /** a new access token and a new refresh token (the old one is spent: refresh tokens rotate) */
   async refresh() {
     if (!this.refreshToken) throw new TypeError('No refresh token');
+    if (this.clientId === 'device') return this._take(await this.http.request('POST', '/api/v2/auth/device/token', { auth: false, json: { grant_type: 'refresh_token', refresh_token: this.refreshToken } }));
     return this._take(await this.http.request('POST', '/api/v2/auth/token', { auth: false, json: { grant_type: 'refresh_token', client_id: this.clientId, refresh_token: this.refreshToken } }));
+  }
+  // sign-in by code (0.3.0, PROTOCOL 4a.1), for scripts, games and bots without a redirect address
+  async supports_device_login() { return !!(await this.discovered()).login?.device_authorization_url; }
+  /** -> { url, page, code, device_code, interval, expires_at }: show url (or page and code), then wait_device_login(login) */
+  async start_device_login(clientName) {
+    if (!(await this.supports_device_login())) throw new TypeError(`${this.url} has no sign-in by code; use start_login()`);
+    const d = await this.http.request('POST', '/api/v2/auth/device', { auth: false, json: compact({ client_name: clientName }) });
+    return { url: d.verification_uri_complete || d.verification_uri, page: d.verification_uri, code: d.user_code, device_code: d.device_code, interval: Math.max(1, Number(d.interval) || 5), expires_at: Date.now() + 1000 * (Number(d.expires_in) || 900) };
+  }
+  /** ask once: the tokens, or null while the person has not answered. Throws access_denied or expired_token */
+  async poll_device_login(login) {
+    let t;
+    try {
+      t = await this.http.request('POST', '/api/v2/auth/device/token', { auth: false, json: { grant_type: 'urn:ietf:params:oauth:grant-type:device_code', device_code: login.device_code } });
+    } catch (e) {
+      if (!(e instanceof APIError) || !['authorization_pending', 'slow_down'].includes(e.error)) throw e;
+      if (e.error === 'slow_down') login.interval += 5;
+      return null;
+    }
+    this.clientId = 'device';
+    return this._take(t);
+  }
+  /** wait until the person said yes (15 minutes at most). A later run: new Homeserver(url, { refreshToken, clientId: 'device' }) */
+  async wait_device_login(login, { signal } = {}) {
+    for (;;) {
+      signal?.throwIfAborted();
+      await new Promise(r => setTimeout(r, login.interval * 1000));
+      signal?.throwIfAborted();
+      const t = await this.poll_device_login(login);
+      if (t) return t;
+      if (Date.now() > login.expires_at) throw new APIError(400, { error: 'expired_token', error_description: 'This sign-in took too long. Start again.' });
+    }
   }
   async revoke(token = null) {
     const t = token || this.refreshToken || this.accessToken;

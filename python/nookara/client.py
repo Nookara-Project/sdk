@@ -673,6 +673,33 @@ class Client(SocialAPI, Endpoints):
         ``clone_locked`` or ``cloning_disabled`` (403, see ``add_personal_emoji``; ``source`` works the same)."""
         return self.post_chat_personal_stickers(data=_upload_fields(name, source), files={'file': file})['sticker']
 
+    # games played outside Hyperfocus (0.11.0)
+    def played_games(self):
+        """Your games played outside Hyperfocus, as Ember saved them from your activity (needs Chat): ``{"games": [{id,
+        name, icon, seconds, first_played, last_played, hidden}], "saving": bool}``."""
+        return self.get_chat_games()
+
+    def hide_played_game(self, id, hidden=True):
+        """Hide one of those games from everyone else, or show it again with ``hidden=False``."""
+        return self.patch_chat_games_by_id(id=id, json={'hidden': bool(hidden)})
+
+    def forget_played_game(self, id):
+        """Delete one of those games and its time. It comes back, from zero, when you play it again."""
+        return self.delete_chat_games_by_id(id=id)
+
+    def forget_played_games(self):
+        """Delete every one of those games. ``save_played_games(False)`` also stops saving new ones."""
+        return self.delete_chat_games()
+
+    def save_played_games(self, on=True):
+        """Turn saving of games played outside Hyperfocus on or off (the chat setting ``save_games``). Returns your settings."""
+        return self.patch_chat_settings(json={'save_games': bool(on)})
+
+    def games_of(self, username):
+        """The games someone played outside Hyperfocus and shows: ``[{id, name, icon, seconds, first_played, last_played}]``
+        (``other_games`` of ``GET /hyperfocus/profile/:username``, which also has their Hyperfocus games). No sign-in needed."""
+        return self.get_hyperfocus_profile_by_username(username=username).get('other_games') or []
+
     # clone locks (0.9.10)
     def lock_my_emojis(self, on=True):
         """Lock (or unlock) your personal emojis and stickers: nobody else can clone them to a server or add them to their

@@ -29,12 +29,14 @@ from .client import APIError, Client
 from .instance import Instance
 from .social import SocialAPI, _body, _q
 
-__all__ = ['Homeserver', 'HomeserverLogin', 'SocialAPI', 'parse_address', 'format_address', 'invite_link',
+__all__ = ['Homeserver', 'HomeserverLogin', 'DeviceLogin', 'SocialAPI', 'parse_address', 'format_address', 'invite_link',
            'parse_invite_link', 'nookara_id', 'is_nookara_account', 'pkce_pair', 'discover_homeserver',
            'EMBER_SOFTWARE', 'NOOKARA_KINDS']
 
 EMBER_SOFTWARE = ('ember-server', 'bonfire-server')
 NOOKARA_KINDS = ('nookara', 'velora')
+DEVICE_CLIENT = 'device'
+DEVICE_GRANT = 'urn:ietf:params:oauth:grant-type:device_code'
 _SLUG = re.compile(r'^[a-z0-9](?:[a-z0-9-]{1,30}[a-z0-9])$')
 _DOMAIN = re.compile(r'^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*(?::\d{1,5})?$')
 
@@ -184,6 +186,21 @@ class HomeserverLogin:
         return q['code']
 
 
+class DeviceLogin:
+    """One sign-in by code in progress (``Homeserver.start_device_login``): show ``url`` (or ``page`` and ``code``) to the
+    person, then ``wait_device_login`` or ``poll_device_login``."""
+
+    def __init__(self, answer):
+        self.device_code, self.code = answer['device_code'], answer['user_code']
+        self.page = answer['verification_uri']
+        self.url = answer.get('verification_uri_complete') or self.page
+        self.interval = max(1, int(answer.get('interval') or 5))
+        self.expires_at = time.time() + int(answer.get('expires_in') or 900)
+
+    def __repr__(self):
+        return f'DeviceLogin(url={self.url!r}, code={self.code!r})'
+
+
 class Homeserver(SocialAPI, Instance):
     """A protocol v2 homeserver, signed in with an access token (and a refresh token to keep it going).
 
@@ -279,6 +296,9 @@ class Homeserver(SocialAPI, Instance):
         one after 30 seconds ends the whole sign-in (``invalid_grant``)."""
         if not self.refresh_token:
             raise ValueError('No refresh token')
+        if self.client_id == DEVICE_CLIENT:
+            return self._take(self.post_api_v2_auth_device_token(json={'grant_type': 'refresh_token',
+                                                                       'refresh_token': self.refresh_token}))
         return self._take(self.post_api_v2_auth_token(json={'grant_type': 'refresh_token', 'client_id': self.client_id,
                                                             'refresh_token': self.refresh_token}))
 
@@ -290,6 +310,45 @@ class Homeserver(SocialAPI, Instance):
         finally:
             if token in (self.refresh_token, self.session):
                 self._http.token = self.refresh_token = None
+
+    # sign-in by code, for scripts, games and bots without a redirect address (0.11.0, PROTOCOL 4a.1)
+    @property
+    def supports_device_login(self):
+        """True when this homeserver hosts accounts and has sign-in by code."""
+        return bool(self.login_info.get('device_authorization_url'))
+
+    def start_device_login(self, client_name=None):
+        """Begin a sign-in by code: a ``DeviceLogin`` whose ``url`` the person opens, signs in and says yes. Your program
+        needs no redirect address and never sees the password. ``client_name`` is what the page calls your program.
+        The session can chat, join servers and edit profile fields, but not change the account, its keys or the homeserver."""
+        if not self.supports_device_login:
+            raise ValueError(self.url + ' has no sign-in by code; use start_login()')
+        return DeviceLogin(self.post_api_v2_auth_device(json=_body(client_name=client_name)))
+
+    def poll_device_login(self, login):
+        """Ask once: the tokens when the person said yes, None while they have not. Ask every ``login.interval`` seconds (it
+        grows when the homeserver says ``slow_down``). Raises ``APIError`` ``access_denied`` or ``expired_token``."""
+        try:
+            tokens = self.post_api_v2_auth_device_token(json={'grant_type': DEVICE_GRANT, 'device_code': login.device_code})
+        except APIError as exc:
+            if exc.error == 'slow_down':
+                login.interval += 5
+            elif exc.error != 'authorization_pending':
+                raise
+            return None
+        self.client_id = DEVICE_CLIENT
+        return self._take(tokens)
+
+    def wait_device_login(self, login):
+        """Wait until the person said yes (up to 15 minutes) -> the tokens. To use them in a later run, make the
+        ``Homeserver`` with ``refresh_token=`` and ``client_id="device"``."""
+        while True:
+            time.sleep(login.interval)
+            tokens = self.poll_device_login(login)
+            if tokens:
+                return tokens
+            if time.time() > login.expires_at:
+                raise APIError(400, {'error': 'expired_token', 'error_description': 'This sign-in took too long. Start again.'})
 
     def remote_token(self, audience):
         """On your home: a cross-homeserver token for ``audience`` (another homeserver's origin), good for one exchange."""

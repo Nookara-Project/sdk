@@ -97,6 +97,13 @@ export interface SocialAPI {
   social_block(id: string): Promise<any>;
   social_unblock(id: string): Promise<any>;
   social_profile(id: string): Promise<{ profile: Record<string, unknown> }>;
+  /** custom profile fields as { key: value }: your own, or someone's by stable id (fresh: ask their homeserver again) */
+  profile_fields(id?: string | null, opts?: { fresh?: boolean }): Promise<Record<string, any>>;
+  /** one field's value, undefined when it is not there */
+  profile_field(key: string, id?: string | null): Promise<any>;
+  /** value: anything JSON can hold. Keys: small letters, digits, _ . and -, starting with a letter */
+  set_profile_field(key: string, value: unknown): Promise<{ key: string; value: any }>;
+  delete_profile_field(key: string): Promise<{ ok: true }>;
   /** an nke1 key document: check owner, kids and clients_sig yourself before sealing to it */
   social_keys(id: string, opts?: { fresh?: boolean }): Promise<any>;
   social_dms(): Promise<{ dms: Dm[] }>;
@@ -117,6 +124,10 @@ export interface SocialAPI {
 }
 export interface HomeserverTokens { access_token: string; refresh_token?: string; expires_in?: number; token_type?: string; account?: { id: string; username: string; domain: string; handle: string; display_name?: string; avatar_url?: string | null; remote?: boolean } }
 export interface HomeserverLogin { url: string; state: string; verifier: string; redirect_uri: string }
+/** a sign-in by code: show url (or page and code) to the person */
+export interface DeviceLogin { url: string; page: string; code: string; device_code: string; interval: number; expires_at: number }
+/** a game played outside Hyperfocus; seconds is the time played */
+export interface PlayedGame { id: string; name: string; icon: string | null; seconds: number; first_played: any; last_played: any; hidden?: boolean }
 export interface HomeserverOptions { accessToken?: string | null; refreshToken?: string | null; botToken?: string | null; clientId?: string; onTokens?: (tokens: HomeserverTokens) => void; allowInsecure?: boolean; timeout?: number; fetch?: typeof fetch; discovery?: any }
 /** an Ember homeserver (protocol_version 2): its own accounts and many servers (slug@domain) */
 export interface Homeserver extends SocialAPI {}
@@ -140,6 +151,12 @@ export class Homeserver {
   exchange_code(code: string, codeVerifier: string, redirectUri: string): Promise<HomeserverTokens>;
   /** refresh tokens rotate: each refresh spends the old one */
   refresh(): Promise<HomeserverTokens>;
+  supports_device_login(): Promise<boolean>;
+  /** sign-in by code, for programs without a redirect address; clientName is what the page calls your program */
+  start_device_login(clientName?: string): Promise<DeviceLogin>;
+  /** ask once: null while the person has not answered */
+  poll_device_login(login: DeviceLogin): Promise<HomeserverTokens | null>;
+  wait_device_login(login: DeviceLogin, opts?: { signal?: AbortSignal }): Promise<HomeserverTokens>;
   revoke(token?: string | null): Promise<{ ok: true }>;
   login(username: string, password: string): Promise<{ session: string; user: any }>;
   login_with_nookara(nookara: Client): Promise<{ session: string; user: any }>;
@@ -291,6 +308,14 @@ export class Client {
   display_name(): Promise<string | null>;
   /** your personal stickers (10, or 50 with Pro) */
   personal_stickers(): Promise<{ stickers: PersonalSticker[]; max: number; pro_max: number }>;
+  /** your games played outside Hyperfocus (needs Chat) */
+  played_games(): Promise<{ games: PlayedGame[]; saving: boolean }>;
+  hide_played_game(id: string, hidden?: boolean): Promise<any>;
+  forget_played_game(id: string): Promise<any>;
+  forget_played_games(): Promise<any>;
+  save_played_games(on?: boolean): Promise<any>;
+  /** the games someone shows, no sign-in needed */
+  games_of(username: string): Promise<PlayedGame[]>;
   /** add one: a Blob/File or [filename, bytes, mime] (PNG, JPG, GIF or WebP, 4 MB; shrunk to 320 px) */
   add_personal_sticker(file: Blob | [string, Uint8Array | ArrayBuffer | string, string?], name?: string, opts?: { source?: string }): Promise<PersonalSticker>;
   /** your personal emojis (25, or 100 with Pro) */

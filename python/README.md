@@ -167,6 +167,42 @@ DM messages for you. A DM hosted on another homeserver (`hosted_here: False`) is
 there: `Homeserver(dm["host_origin"]).login_remote(hs)`. Reports go to the sender's homeserver
 with the one revealed key: `social_report(message, revealed_key, reason)`.
 
+### Sign-in by code (0.11.0)
+
+For scripts, games and anything else with no redirect address to come back to. The person opens
+a page on their own homeserver, signs in there and says yes; your program never sees a password.
+
+```python
+hs = Homeserver.from_domain("b.example")
+login = hs.start_device_login("My game")
+print("Open", login.url, "- it should show the code", login.code)
+hs.wait_device_login(login)                        # or poll_device_login(login) from your own loop
+print(hs.account["handle"])
+
+hs = Homeserver("https://b.example", refresh_token=saved, client_id="device", on_tokens=store)   # a later run
+```
+
+`login.page` and `login.code` are there for typing the code on another device. Such a session
+chats, joins servers and edits profile fields, but cannot change the account, its keys or the homeserver
+(`403 own_clients_only`). `hs.supports_device_login` says whether a homeserver has it, and
+`other.login_remote(hs)` still works to visit other homeservers.
+
+### Custom profile fields (0.11.0)
+
+Any key and value on your profile, kept by your homeserver. The same methods work on a
+`Homeserver` and on Nookara's `Client`. Changing fields with a Nookara token needs Chat.
+
+```python
+hs.set_profile_field("net.example.pet", {"kind": "fox", "name": "Mochi"})   # anything JSON can hold
+hs.profile_fields()                                # yours: {key: value}
+hs.profile_fields("l:5@b.example")                 # someone's, also on another homeserver
+hs.profile_field("net.example.pet", default=None)
+hs.delete_profile_field("net.example.pet")
+```
+
+Keys start with a small letter and hold small letters, digits, `_`, `.` and `-`. A profile holds 100 fields and
+32 KiB together. Fields are public to anyone who can see the profile, so keep secrets out of them.
+
 ### Channel permission overwrites
 
 Like Discord's (PROTOCOL 6.5): an overwrite is `{type: "role" | "member", id, allow, deny}` on a channel or a category,
@@ -610,6 +646,16 @@ The catalogue records the live API on 2026-10-19. Staff-only routes are left out
 input has a strict JSON Schema and not every privileged operation is tested live. The
 server remains authoritative. Internal bridge/payment integration credentials and
 deployment callbacks are not public client APIs.
+
+## Changes in 0.11.0
+
+- Custom profile fields on `Homeserver` and `Client`: `profile_fields`, `profile_field`, `set_profile_field`,
+  `delete_profile_field`.
+- Sign-in by code on `Homeserver`: `supports_device_login`, `start_device_login`, `poll_device_login`,
+  `wait_device_login` and `DeviceLogin`.
+- Games played outside Hyperfocus on `Client` (needs Chat): `played_games()`, `hide_played_game(id, hidden=True)`,
+  `forget_played_game(id)`, `forget_played_games()`, `save_played_games(on=True)`. `games_of(username)` reads the ones
+  someone shows and needs no sign-in.
 
 ## Changes in 0.10.0
 

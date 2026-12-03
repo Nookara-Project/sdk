@@ -942,6 +942,22 @@ class Endpoints:
         """PATCH /chat/settings. See the API reference for scopes and payloads."""
         return self.call('patch_chat_settings', query=query, json=json, data=data, files=files, raw=raw)
 
+    def get_chat_games(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """GET /chat/games. See the API reference for scopes and payloads."""
+        return self.call('get_chat_games', query=query, json=json, data=data, files=files, raw=raw)
+
+    def patch_chat_games_by_id(self, *, id, query=None, json=None, data=None, files=None, raw=False):
+        """PATCH /chat/games/:id. See the API reference for scopes and payloads."""
+        return self.call('patch_chat_games_by_id', id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def delete_chat_games_by_id(self, *, id, query=None, json=None, data=None, files=None, raw=False):
+        """DELETE /chat/games/:id. See the API reference for scopes and payloads."""
+        return self.call('delete_chat_games_by_id', id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def delete_chat_games(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """DELETE /chat/games. See the API reference for scopes and payloads."""
+        return self.call('delete_chat_games', query=query, json=json, data=data, files=files, raw=raw)
+
     def get_chat_open(self, *, query=None, json=None, data=None, files=None, raw=False):
         """GET /chat/open. See the API reference for scopes and payloads."""
         return self.call('get_chat_open', query=query, json=json, data=data, files=files, raw=raw)
@@ -2637,6 +2653,30 @@ class Endpoints:
     def get_api_v2_social_profile_by_id(self, *, id, query=None, json=None, data=None, files=None, raw=False):
         """GET /api/v2/social/profile/:id. See the API reference for scopes and payloads."""
         return self.call('get_api_v2_social_profile_by_id', id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v2_social_profile_by_id_fields(self, *, id, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v2/social/profile/:id/fields. See the API reference for scopes and payloads."""
+        return self.call('get_api_v2_social_profile_by_id_fields', id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v2_social_profile_by_id_fields_by_key(self, *, id, key, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v2/social/profile/:id/fields/:key. See the API reference for scopes and payloads."""
+        return self.call('get_api_v2_social_profile_by_id_fields_by_key', id=id, key=key, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v2_profile_fields(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v2/profile/fields. See the API reference for scopes and payloads."""
+        return self.call('get_api_v2_profile_fields', query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v2_profile_fields_by_key(self, *, key, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v2/profile/fields/:key. See the API reference for scopes and payloads."""
+        return self.call('get_api_v2_profile_fields_by_key', key=key, query=query, json=json, data=data, files=files, raw=raw)
+
+    def put_api_v2_profile_fields_by_key(self, *, key, query=None, json=None, data=None, files=None, raw=False):
+        """PUT /api/v2/profile/fields/:key. See the API reference for scopes and payloads."""
+        return self.call('put_api_v2_profile_fields_by_key', key=key, query=query, json=json, data=data, files=files, raw=raw)
+
+    def delete_api_v2_profile_fields_by_key(self, *, key, query=None, json=None, data=None, files=None, raw=False):
+        """DELETE /api/v2/profile/fields/:key. See the API reference for scopes and payloads."""
+        return self.call('delete_api_v2_profile_fields_by_key', key=key, query=query, json=json, data=data, files=files, raw=raw)
 
     def get_api_v2_social_keys_by_id(self, *, id, query=None, json=None, data=None, files=None, raw=False):
         """GET /api/v2/social/keys/:id. See the API reference for scopes and payloads."""

@@ -374,6 +374,61 @@ test('homeserver: cross-homeserver sign-in, nookara tickets with the velora fall
   assert.equal(hs.accessToken, 'S');
 });
 
+test('homeserver: sign-in by code', async () => {
+  const doc = { ...HS_DOC, login: { ...HS_DOC.login, device_authorization_url: 'http://hs.test/api/v2/auth/device' } };
+  const f = fakeFetch({
+    'GET /.well-known/ember': [200, doc],
+    'POST /api/v2/auth/device': [200, { device_code: 'DC', user_code: 'BCDF-GHJK', verification_uri: 'http://hs.test/account/device', verification_uri_complete: 'http://hs.test/account/device?code=BCDF-GHJK', expires_in: 900, interval: 3 }],
+    'POST /api/v2/auth/device/token': [[400, { error: 'authorization_pending' }], [400, { error: 'slow_down' }], [200, { access_token: 'A', refresh_token: 'R1', expires_in: 3600, account: { handle: 'carol@b.test' } }], [200, { access_token: 'B', refresh_token: 'R2' }], [403, { error: 'access_denied' }]],
+    'GET /api/v2/profile/fields': [[401, { error: 'invalid_session' }], [200, { fields: { pet: 'fox' } }]],
+  });
+  const hs = new Homeserver('http://hs.test', { allowInsecure: true, fetch: f });
+  const login = await hs.start_device_login('My game');
+  assert.deepEqual(f.calls.at(-1).body, { client_name: 'My game' });
+  assert.deepEqual([login.url, login.code], ['http://hs.test/account/device?code=BCDF-GHJK', 'BCDF-GHJK']);
+  assert.equal(await hs.poll_device_login(login), null);
+  assert.equal(await hs.poll_device_login(login), null);
+  assert.equal(login.interval, 8);
+  login.interval = 0.01;
+  assert.equal((await hs.wait_device_login(login)).access_token, 'A');
+  assert.equal(hs.account.handle, 'carol@b.test');
+  assert.deepEqual(await hs.profile_fields(), { pet: 'fox' });
+  assert.deepEqual(f.calls.at(-2).body, { grant_type: 'refresh_token', refresh_token: 'R1' });
+  assert.equal(f.calls.at(-2).path, '/api/v2/auth/device/token');
+  assert.equal(hs.tokens.refresh_token, 'R2');
+  await assert.rejects(hs.poll_device_login(login), { error: 'access_denied' });
+  await assert.rejects(new Homeserver('http://hs.test', { allowInsecure: true, fetch: fakeFetch({ 'GET /.well-known/ember': [200, HS_DOC] }) }).start_device_login(), /no sign-in by code/);
+});
+
+test('profile fields on Homeserver and Client, and played games', async () => {
+  for (const make of [f => new Homeserver('http://hs.test', { accessToken: 'T', allowInsecure: true, fetch: f }), f => new Client('T', { baseUrl: 'http://hs.test', allowInsecure: true, fetch: f })]) {
+    const f = fakeFetch({
+      'GET /api/v2/social/profile/l%3A5%40b.test/fields': [200, { id: 'l:5@b.test', fields: { pet: 'cat' } }],
+      'GET /api/v2/profile/fields/pet': [200, { key: 'pet', value: null }],
+      'GET /api/v2/profile/fields/nope': [404, { error: 'field_not_found' }],
+    });
+    const api = make(f);
+    assert.deepEqual(await api.profile_fields('l:5@b.test', { fresh: true }), { pet: 'cat' });
+    assert.match(f.calls.at(-1).path, /fresh=1$/);
+    assert.equal(await api.profile_field('pet'), null);
+    assert.equal(await api.profile_field('nope'), undefined);
+    await api.set_profile_field('pet', { kind: 'fox' });
+    assert.deepEqual([f.calls.at(-1).method, f.calls.at(-1).path, f.calls.at(-1).body], ['PUT', '/api/v2/profile/fields/pet', { value: { kind: 'fox' } }]);
+    await api.set_profile_field('pet', null);
+    assert.deepEqual(f.calls.at(-1).body, { value: null });
+    await api.delete_profile_field('pet');
+    assert.equal(f.calls.at(-1).method, 'DELETE');
+    await assert.rejects(api.set_profile_field('pet'), TypeError);
+  }
+  const f = fakeFetch({ 'GET /hyperfocus/profile/nat': [200, { other_games: [{ id: 'x', seconds: 60 }] }] });
+  const nk = new Client('T', { baseUrl: 'http://nk.test', allowInsecure: true, fetch: f });
+  assert.equal((await nk.games_of('nat'))[0].seconds, 60);
+  assert.equal(f.calls.at(-1).auth, null);
+  await nk.played_games(); await nk.hide_played_game('ab'); await nk.forget_played_game('ab'); await nk.forget_played_games(); await nk.save_played_games(false);
+  assert.deepEqual(f.calls.slice(-5).map(c => [c.method, c.path, c.body]), [['GET', '/chat/games', null], ['PATCH', '/chat/games/ab', { hidden: true }], ['DELETE', '/chat/games/ab', null], ['DELETE', '/chat/games', null], ['PATCH', '/chat/settings', { save_games: false }]]);
+  await assert.rejects(nk.forget_played_game(''), TypeError);
+});
+
 test('social api on Homeserver and Client, admin and account routes', async () => {
   for (const make of [f => new Homeserver('http://hs.test', { accessToken: 'T', allowInsecure: true, fetch: f }), f => new Client('T', { baseUrl: 'http://hs.test', allowInsecure: true, fetch: f })]) {
     const f = fakeFetch({});

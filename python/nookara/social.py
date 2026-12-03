@@ -66,6 +66,37 @@ class SocialAPI:
         (``stale: True`` when only an old copy of another homeserver's account could be had)."""
         return self._s('GET', '/social/profile/' + _q(id))
 
+    # custom profile fields (0.11.0)
+    def profile_fields(self, id=None, *, fresh=False):
+        """Custom profile fields as ``{key: value}``: your own, or someone's by stable id (``"l:5@b.example"``, also on
+        another homeserver; ``fresh=True`` asks theirs again instead of using the copy kept for a few minutes)."""
+        if id is None:
+            return self._s('GET', '/profile/fields')['fields']
+        return self._s('GET', '/social/profile/' + _q(id) + '/fields', query={'fresh': 1} if fresh else None)['fields']
+
+    def profile_field(self, key, id=None, default=None):
+        """One field's value (yours, or someone's by stable id), or ``default`` when it is not there."""
+        from .client import APIError   # (client.py imports this module)
+        try:
+            if id is None:
+                return self._s('GET', '/profile/fields/' + _q(key))['value']
+            return self._s('GET', '/social/profile/' + _q(id) + '/fields/' + _q(key))['value']
+        except APIError as exc:
+            if exc.error == 'field_not_found':
+                return default
+            raise
+
+    def set_profile_field(self, key, value):
+        """Save a field on your profile, kept by your homeserver and readable by anyone who can see your profile.
+        ``value`` is anything JSON can hold. Keys start with a small letter and hold small letters, digits, ``_``, ``.``
+        and ``-`` (put your own domain in front: ``"net.example.pet"``). At most 100 fields and 32 KiB together.
+        Errors: ``invalid_field_key``, ``invalid_field_value``, ``too_many_fields``, ``profile_too_large``, ``rate_limited``."""
+        return self._s('PUT', '/profile/fields/' + _q(key), json={'value': value})
+
+    def delete_profile_field(self, key):
+        """Remove a field from your profile (``404 field_not_found`` when there is none)."""
+        return self._s('DELETE', '/profile/fields/' + _q(key))
+
     def social_keys(self, id, *, fresh=False):
         """An account's nke1 key document (PROTOCOL 4c.6). Check ``owner``, kids and ``clients_sig`` before sealing to
         it; ``fresh=True`` asks the account's homeserver again (after ``409 stale_keys``)."""

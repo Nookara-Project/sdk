@@ -6155,7 +6155,8 @@
         "developer_mode",
         "allow_vc_calls",
         "yt_mode",
-        "lock_emojis"
+        "lock_emojis",
+        "save_games"
       ],
       "files": [],
       "errors": [],
@@ -6163,6 +6164,99 @@
       "staffOnly": false,
       "captcha": false,
       "source": "routes/chat.js:205",
+      "legacy": false
+    },
+    {
+      "operationId": "get_chat_games",
+      "group": "chat",
+      "method": "GET",
+      "path": "/chat/games",
+      "auth": "bearer",
+      "scopes": [
+        "CHAT"
+      ],
+      "params": [],
+      "query": [],
+      "body": [],
+      "files": [],
+      "errors": [],
+      "notes": "Your games played outside Hyperfocus, as saved from your activity: {games: [{id, name, icon, seconds, first_played, last_played, hidden}], saving}. saving is the chat setting save_games. Others see the ones you did not hide as other_games on GET /hyperfocus/profile/:username.",
+      "staffOnly": false,
+      "captcha": false,
+      "legacy": false
+    },
+    {
+      "operationId": "patch_chat_games_by_id",
+      "group": "chat",
+      "method": "PATCH",
+      "path": "/chat/games/:id",
+      "auth": "bearer",
+      "scopes": [
+        "CHAT"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "optional": false
+        }
+      ],
+      "query": [],
+      "body": [
+        "hidden"
+      ],
+      "files": [],
+      "errors": [
+        "hidden_required",
+        "game_not_found"
+      ],
+      "notes": "Hide one of these games from others, or show it again: {hidden: true | false}.",
+      "staffOnly": false,
+      "captcha": false,
+      "legacy": false
+    },
+    {
+      "operationId": "delete_chat_games_by_id",
+      "group": "chat",
+      "method": "DELETE",
+      "path": "/chat/games/:id",
+      "auth": "bearer",
+      "scopes": [
+        "CHAT"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "optional": false
+        }
+      ],
+      "query": [],
+      "body": [],
+      "files": [],
+      "errors": [
+        "game_not_found"
+      ],
+      "notes": "Forget one game and its time.",
+      "staffOnly": false,
+      "captcha": false,
+      "legacy": false
+    },
+    {
+      "operationId": "delete_chat_games",
+      "group": "chat",
+      "method": "DELETE",
+      "path": "/chat/games",
+      "auth": "bearer",
+      "scopes": [
+        "CHAT"
+      ],
+      "params": [],
+      "query": [],
+      "body": [],
+      "files": [],
+      "errors": [],
+      "notes": "Forget every one of these games.",
+      "staffOnly": false,
+      "captcha": false,
       "legacy": false
     },
     {
@@ -11654,7 +11748,7 @@
         "not_found",
         "server_error"
       ],
-      "notes": "",
+      "notes": "other_games: games played outside Hyperfocus, [{id, name, icon, seconds, first_played, last_played, type: \"Game\", source: \"ember\"}] (empty when the person keeps their activity to themselves).",
       "staffOnly": false,
       "captcha": false,
       "legacy": false
@@ -17035,6 +17129,167 @@
       "staffOnly": false,
       "captcha": false,
       "source": "routes/ember-social.js:97",
+      "legacy": false
+    },
+    {
+      "operationId": "get_api_v2_social_profile_by_id_fields",
+      "group": "ember-social",
+      "method": "GET",
+      "path": "/api/v2/social/profile/:id/fields",
+      "auth": "bearer",
+      "scopes": [],
+      "params": [
+        {
+          "name": "id",
+          "optional": false
+        }
+      ],
+      "query": [
+        "fresh"
+      ],
+      "body": [],
+      "files": [],
+      "errors": [
+        "user_not_found",
+        "homeserver_unreachable",
+        "rate_limited"
+      ],
+      "notes": "Someone's custom profile fields, here or on another homeserver: {id, fields: {<key>: <any JSON>}}. fresh=1 asks their homeserver again instead of the copy kept for a few minutes.",
+      "staffOnly": false,
+      "captcha": false,
+      "legacy": false
+    },
+    {
+      "operationId": "get_api_v2_social_profile_by_id_fields_by_key",
+      "group": "ember-social",
+      "method": "GET",
+      "path": "/api/v2/social/profile/:id/fields/:key",
+      "auth": "bearer",
+      "scopes": [],
+      "params": [
+        {
+          "name": "id",
+          "optional": false
+        },
+        {
+          "name": "key",
+          "optional": false
+        }
+      ],
+      "query": [
+        "fresh"
+      ],
+      "body": [],
+      "files": [],
+      "errors": [
+        "user_not_found",
+        "field_not_found",
+        "rate_limited"
+      ],
+      "notes": "One of someone's fields: {key, value}.",
+      "staffOnly": false,
+      "captcha": false,
+      "legacy": false
+    },
+    {
+      "operationId": "get_api_v2_profile_fields",
+      "group": "ember-social",
+      "method": "GET",
+      "path": "/api/v2/profile/fields",
+      "auth": "bearer",
+      "scopes": [],
+      "params": [],
+      "query": [],
+      "body": [],
+      "files": [],
+      "errors": [],
+      "notes": "Your custom profile fields: {fields: {<key>: <any JSON>}}. Anyone who can see your profile can read them.",
+      "staffOnly": false,
+      "captcha": false,
+      "legacy": false
+    },
+    {
+      "operationId": "get_api_v2_profile_fields_by_key",
+      "group": "ember-social",
+      "method": "GET",
+      "path": "/api/v2/profile/fields/:key",
+      "auth": "bearer",
+      "scopes": [],
+      "params": [
+        {
+          "name": "key",
+          "optional": false
+        }
+      ],
+      "query": [],
+      "body": [],
+      "files": [],
+      "errors": [
+        "field_not_found"
+      ],
+      "notes": "One of your fields: {key, value}.",
+      "staffOnly": false,
+      "captcha": false,
+      "legacy": false
+    },
+    {
+      "operationId": "put_api_v2_profile_fields_by_key",
+      "group": "ember-social",
+      "method": "PUT",
+      "path": "/api/v2/profile/fields/:key",
+      "auth": "bearer",
+      "scopes": [
+        "CHAT"
+      ],
+      "params": [
+        {
+          "name": "key",
+          "optional": false
+        }
+      ],
+      "query": [],
+      "body": [
+        "value"
+      ],
+      "files": [],
+      "errors": [
+        "invalid_field_key",
+        "value_required",
+        "invalid_field_value",
+        "too_many_fields",
+        "profile_too_large",
+        "rate_limited"
+      ],
+      "notes": "Save a field: {value: <any JSON>} -> {key, value}. Keys start with a small letter and hold small letters, digits, _ . and - (255 at most; use your own prefix, like net.example.pet). 100 fields, 32 KiB together, 16 levels deep, 60 changes a minute.",
+      "staffOnly": false,
+      "captcha": false,
+      "legacy": false
+    },
+    {
+      "operationId": "delete_api_v2_profile_fields_by_key",
+      "group": "ember-social",
+      "method": "DELETE",
+      "path": "/api/v2/profile/fields/:key",
+      "auth": "bearer",
+      "scopes": [
+        "CHAT"
+      ],
+      "params": [
+        {
+          "name": "key",
+          "optional": false
+        }
+      ],
+      "query": [],
+      "body": [],
+      "files": [],
+      "errors": [
+        "field_not_found",
+        "rate_limited"
+      ],
+      "notes": "Remove a field: {ok: true}.",
+      "staffOnly": false,
+      "captcha": false,
       "legacy": false
     },
     {

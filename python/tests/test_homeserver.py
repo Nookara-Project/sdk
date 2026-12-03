@@ -214,6 +214,69 @@ class SignInTests(Base):
         self.assertEqual(Handler.seen[-2][2]['Authorization'], 'Bearer NK')
 
 
+class DeviceSignInTests(Base):
+    def test_sign_in_by_code(self):
+        with self.assertRaises(ValueError):
+            Homeserver(self.url, allow_insecure=True).start_device_login()
+        Handler.responses[('GET', '/.well-known/ember')] = (200, {**DISCOVERY, 'login': {
+            **DISCOVERY['login'], 'device_authorization_url': self.url + '/api/v2/auth/device'}})
+        Handler.responses[('POST', '/api/v2/auth/device')] = (200, {
+            'device_code': 'DC', 'user_code': 'BCDF-GHJK', 'verification_uri': self.url + '/account/device',
+            'verification_uri_complete': self.url + '/account/device?code=BCDF-GHJK', 'expires_in': 900, 'interval': 3})
+        Handler.responses[('POST', '/api/v2/auth/device/token')] = [
+            (400, {'error': 'authorization_pending'}), (400, {'error': 'slow_down'}),
+            (200, {'access_token': 'A', 'refresh_token': 'R1', 'expires_in': 3600, 'account': {'handle': 'carol@b.test'}}),
+            (200, {'access_token': 'B', 'refresh_token': 'R2'}), (403, {'error': 'access_denied'})]
+        hs = Homeserver(self.url, allow_insecure=True)
+        login = hs.start_device_login('My game')
+        self.assertEqual(self.last()[3], {'client_name': 'My game'})
+        self.assertNotIn('Authorization', Handler.seen[-1][2])
+        self.assertEqual((login.code, login.url), ('BCDF-GHJK', self.url + '/account/device?code=BCDF-GHJK'))
+        self.assertIsNone(hs.poll_device_login(login))
+        self.assertIsNone(hs.poll_device_login(login))
+        self.assertEqual(login.interval, 8)
+        login.interval = 0.01
+        self.assertEqual(hs.wait_device_login(login)['access_token'], 'A')
+        self.assertEqual((hs.session, hs.account['handle']), ('A', 'carol@b.test'))
+        Handler.responses[('GET', '/api/v2/profile/fields')] = [(401, {'error': 'invalid_session'}), (200, {'fields': {'pet': 'fox'}})]
+        self.assertEqual(hs.profile_fields(), {'pet': 'fox'})
+        self.assertEqual((Handler.seen[-2][1], json.loads(Handler.seen[-2][3])),
+                         ('/api/v2/auth/device/token', {'grant_type': 'refresh_token', 'refresh_token': 'R1'}))
+        self.assertEqual(hs.tokens['refresh_token'], 'R2')
+        with self.assertRaises(APIError) as ctx:
+            hs.poll_device_login(login)
+        self.assertEqual(ctx.exception.error, 'access_denied')
+
+
+class ProfileFieldTests(Base):
+    def test_fields_on_both_clients(self):
+        for api in (Homeserver(self.url, 'T', allow_insecure=True), Client('T', base_url=self.url, allow_insecure=True)):
+            Handler.responses = {
+                ('GET', '/api/v2/social/profile/l%3A5%40b.test/fields'): (200, {'id': 'l:5@b.test', 'fields': {'pet': 'cat'}}),
+                ('GET', '/api/v2/profile/fields/pet'): (200, {'key': 'pet', 'value': None}),
+                ('GET', '/api/v2/profile/fields/nope'): (404, {'error': 'field_not_found'})}
+            self.assertEqual(api.profile_fields('l:5@b.test', fresh=True), {'pet': 'cat'})
+            self.assertTrue(Handler.seen[-1][1].endswith('/fields?fresh=1'))
+            self.assertIsNone(api.profile_field('pet', default='x'))
+            self.assertEqual(api.profile_field('nope', default='x'), 'x')
+            for value in ({'kind': 'fox'}, None, 0):
+                api.set_profile_field('pet', value)
+                self.assertEqual((self.last()[0], self.last()[1], self.last()[3]), ('PUT', '/api/v2/profile/fields/pet', {'value': value}))
+            api.delete_profile_field('pet')
+            self.assertEqual(self.last()[0], 'DELETE')
+
+    def test_played_games(self):
+        nk = Client('T', base_url=self.url, allow_insecure=True)
+        Handler.responses = {('GET', '/hyperfocus/profile/nat'): (200, {'other_games': [{'id': 'x', 'seconds': 60}]})}
+        self.assertEqual(nk.games_of('nat')[0]['seconds'], 60)
+        nk.played_games(), nk.hide_played_game('ab'), nk.forget_played_game('ab'), nk.forget_played_games(), nk.save_played_games(False)
+        self.assertEqual([(m, p, json.loads(b) if b else None) for m, p, _, b in Handler.seen[-5:]], [
+            ('GET', '/chat/games', None), ('PATCH', '/chat/games/ab', {'hidden': True}), ('DELETE', '/chat/games/ab', None),
+            ('DELETE', '/chat/games', None), ('PATCH', '/chat/settings', {'save_games': False})])
+        with self.assertRaises(ValueError):
+            nk.forget_played_game('')
+
+
 class RouteTests(Base):
     def test_social_routes_on_both_clients(self):
         for api in (Homeserver(self.url, 'T', allow_insecure=True), Client('T', base_url=self.url, allow_insecure=True)):

@@ -80,6 +80,33 @@ await again.join(sid);
 - **Account:** `logins()`, `link_login(id)`, `set_password()`, `remove_password()`, `payments()`, `link_payments()` (a Nookara account for payments only; buying a tier without one answers `402 nookara_link_required`), `tier(sid)`, `buy_tier(sid, tier)`, `server_limits(sid)` (with this month's voice minutes), `pushers()`, `add_pusher()`, `remove_pusher()`, `request_server()` where creating needs approval.
 - **Admin:** `registration()`, `create_registration_invite()`, `approve_account()` / `reject_account()`, `admin_accounts()`, `admin_server_requests()`, `approve_server_request()`, `federation()` (`held` / `throttled`), `lift_hold(domain)`, `reports()`, `branding()`, `update_branding()`, `upload_branding()`, `preview_branding()`, `homeserver_limits()`, `all_servers()`, `set_admin_server_limits()`.
 
+### Sign-in by code
+
+For scripts, games and anything else with no redirect address. The person opens a page on their own homeserver, signs in there and says yes.
+
+```js
+const login = await hs.start_device_login('My game');
+console.log('Open', login.url, '- it should show the code', login.code);
+await hs.wait_device_login(login);                          // or poll_device_login(login) from your own loop
+// a later run: new Homeserver('https://b.example', { refreshToken, clientId: 'device', onTokens: save })
+```
+
+Such a session chats, joins servers and edits profile fields, but cannot change the account, its keys or the homeserver (`403 own_clients_only`). `await hs.supports_device_login()` says whether a homeserver has it.
+
+### Custom profile fields
+
+Any key and value on your profile, kept by your homeserver. They work on a `Homeserver` and on Nookara's `Client` (changing them with a Nookara token needs Chat).
+
+```js
+await hs.set_profile_field('net.example.pet', { kind: 'fox', name: 'Mochi' }); // anything JSON can hold
+await hs.profile_fields();                                  // yours: { key: value }
+await hs.profile_fields('l:5@b.example');                   // someone's, also on another homeserver
+await hs.profile_field('net.example.pet');                  // undefined when it is not there
+await hs.delete_profile_field('net.example.pet');
+```
+
+Keys start with a small letter and hold small letters, digits, `_`, `.` and `-`. A profile holds 100 fields and 32 KiB together. Anyone who can see the profile can read them, so keep secrets out of them.
+
 ### Channel permission overwrites
 
 Like Discord's: `{ type: 'role' | 'member', id, allow, deny }` on a channel or a category, `allow` / `deny` as a number or names (`send_messages`, `add_reactions`, `connect`, `manage_permissions`, ...).
@@ -111,6 +138,12 @@ The same `social_*` methods work on a `Homeserver` and on Nookara's `Client` (`h
 The Python SDK also has sign-in helpers, websockets and the bot gateway, message signing, encrypted DMs (Nookara's own) and the full Ember instance client. Here you bring a token you already have (or sign in to a homeserver with `start_login`), and this package covers REST only. Staff routes are left out.
 
 Guide: https://nookara.cc/guides/node-sdk. Every route: https://nookara.cc/guides/velora-api
+
+## Changes in 0.3.0
+
+- Custom profile fields on `Homeserver` and `Client`: `profile_fields`, `profile_field`, `set_profile_field`, `delete_profile_field`.
+- Sign-in by code on `Homeserver`: `supports_device_login`, `start_device_login`, `poll_device_login`, `wait_device_login`.
+- Games played outside Hyperfocus on `Client` (needs Chat): `played_games()`, `hide_played_game(id, hidden)`, `forget_played_game(id)`, `forget_played_games()`, `save_played_games(on)`. `games_of(username)` reads the ones someone shows and needs no sign-in.
 
 ## Changes in 0.2.0
 

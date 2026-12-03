@@ -821,6 +821,14 @@ class InstanceEndpoints:
         """POST /api/v2/auth/revoke."""
         return self.call('post_api_v2_auth_revoke', query=query, json=json, data=data, files=files, raw=raw)
 
+    def post_api_v2_auth_device(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v2/auth/device."""
+        return self.call('post_api_v2_auth_device', query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v2_auth_device_token(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v2/auth/device/token."""
+        return self.call('post_api_v2_auth_device_token', query=query, json=json, data=data, files=files, raw=raw)
+
     def get_api_v2_account_logins(self, *, query=None, json=None, data=None, files=None, raw=False):
         """GET /api/v2/account/logins."""
         return self.call('get_api_v2_account_logins', query=query, json=json, data=data, files=files, raw=raw)
@@ -1196,6 +1204,30 @@ class InstanceEndpoints:
     def get_api_v2_social_profile_by_id(self, *, id, query=None, json=None, data=None, files=None, raw=False):
         """GET /api/v2/social/profile/:id."""
         return self.call('get_api_v2_social_profile_by_id', id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v2_social_profile_by_id_fields(self, *, id, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v2/social/profile/:id/fields."""
+        return self.call('get_api_v2_social_profile_by_id_fields', id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v2_social_profile_by_id_fields_by_key(self, *, id, key, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v2/social/profile/:id/fields/:key."""
+        return self.call('get_api_v2_social_profile_by_id_fields_by_key', id=id, key=key, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v2_profile_fields(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v2/profile/fields."""
+        return self.call('get_api_v2_profile_fields', query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v2_profile_fields_by_key(self, *, key, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v2/profile/fields/:key."""
+        return self.call('get_api_v2_profile_fields_by_key', key=key, query=query, json=json, data=data, files=files, raw=raw)
+
+    def put_api_v2_profile_fields_by_key(self, *, key, query=None, json=None, data=None, files=None, raw=False):
+        """PUT /api/v2/profile/fields/:key."""
+        return self.call('put_api_v2_profile_fields_by_key', key=key, query=query, json=json, data=data, files=files, raw=raw)
+
+    def delete_api_v2_profile_fields_by_key(self, *, key, query=None, json=None, data=None, files=None, raw=False):
+        """DELETE /api/v2/profile/fields/:key."""
+        return self.call('delete_api_v2_profile_fields_by_key', key=key, query=query, json=json, data=data, files=files, raw=raw)
 
     def post_api_v2_social_reports(self, *, query=None, json=None, data=None, files=None, raw=False):
         """POST /api/v2/social/reports."""

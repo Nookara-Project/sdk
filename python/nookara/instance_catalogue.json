@@ -2519,6 +2519,22 @@
     "group": "Homeserver sign-in (v2)"
   },
   {
+    "operationId": "post_api_v2_auth_device",
+    "method": "POST",
+    "path": "/api/v2/auth/device",
+    "auth": "none",
+    "params": [],
+    "group": "Homeserver sign-in (v2)"
+  },
+  {
+    "operationId": "post_api_v2_auth_device_token",
+    "method": "POST",
+    "path": "/api/v2/auth/device/token",
+    "auth": "none",
+    "params": [],
+    "group": "Homeserver sign-in (v2)"
+  },
+  {
     "operationId": "get_api_v2_account_logins",
     "method": "GET",
     "path": "/api/v2/account/logins",
@@ -3581,6 +3597,83 @@
     "params": [
       {
         "name": "id",
+        "optional": false
+      }
+    ],
+    "group": "Friends, profiles and keys (v2)"
+  },
+  {
+    "operationId": "get_api_v2_social_profile_by_id_fields",
+    "method": "GET",
+    "path": "/api/v2/social/profile/:id/fields",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "id",
+        "optional": false
+      }
+    ],
+    "group": "Friends, profiles and keys (v2)"
+  },
+  {
+    "operationId": "get_api_v2_social_profile_by_id_fields_by_key",
+    "method": "GET",
+    "path": "/api/v2/social/profile/:id/fields/:key",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "id",
+        "optional": false
+      },
+      {
+        "name": "key",
+        "optional": false
+      }
+    ],
+    "group": "Friends, profiles and keys (v2)"
+  },
+  {
+    "operationId": "get_api_v2_profile_fields",
+    "method": "GET",
+    "path": "/api/v2/profile/fields",
+    "auth": "bearer",
+    "params": [],
+    "group": "Friends, profiles and keys (v2)"
+  },
+  {
+    "operationId": "get_api_v2_profile_fields_by_key",
+    "method": "GET",
+    "path": "/api/v2/profile/fields/:key",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "key",
+        "optional": false
+      }
+    ],
+    "group": "Friends, profiles and keys (v2)"
+  },
+  {
+    "operationId": "put_api_v2_profile_fields_by_key",
+    "method": "PUT",
+    "path": "/api/v2/profile/fields/:key",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "key",
+        "optional": false
+      }
+    ],
+    "group": "Friends, profiles and keys (v2)"
+  },
+  {
+    "operationId": "delete_api_v2_profile_fields_by_key",
+    "method": "DELETE",
+    "path": "/api/v2/profile/fields/:key",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "key",
         "optional": false
       }
     ],
