@@ -13,7 +13,7 @@ const core = fs.readFileSync(path.join(root, 'src/core.mjs'), 'utf8').replace('_
 
 fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
 fs.writeFileSync(path.join(root, 'dist/index.mjs'), head + core);
-const names = ['APIError', 'ScopeError', 'TransportError', 'Client', 'startAppLinkLogin', 'shown_name', 'personal_sticker_text', 'parse_personal_sticker', 'scope_mask', 'scope_names', 'has_scope', 'SCOPES', 'ROUTES', 'VERSION', 'ember_permission_mask', 'ember_permission_names', 'has_ember_permission', 'EMBER_PERMISSIONS', 'EMBER_PERMISSION_LABELS', 'EMBER_ALL_PERMISSIONS', 'EMBER_CHANNEL_PERMISSIONS', 'EMBER_EVERYONE_DEFAULT', 'mention', 'channel_mention', 'role_mention', 'parse_mentions', 'mentions_user', 'plain_text', 'message_link', 'parse_message_link', 'Homeserver', 'nookara_id', 'is_nookara_account', 'parse_address', 'format_address', 'invite_link', 'parse_invite_link', 'pkce_pair', 'discover_homeserver', 'EMBER_MEMBER_DEFAULT', 'CHANNEL_PERMISSION_NAMES', 'ROLE_PERMISSION_NAMES', 'channel_permission_names', 'role_permission_names', 'permission_bits', 'base_permissions', 'channel_permissions', 'can_view_channel', 'effective_channel_permissions', 'EMBER_PERMISSION_EVENTS', 'EMBER_PERMISSION_ERRORS', 'is_earlier_reply'];
+const names = ['APIError', 'ScopeError', 'TransportError', 'Client', 'EmberPlugin', 'PluginError', 'startAppLinkLogin', 'shown_name', 'personal_sticker_text', 'parse_personal_sticker', 'scope_mask', 'scope_names', 'has_scope', 'SCOPES', 'ROUTES', 'VERSION', 'ember_permission_mask', 'ember_permission_names', 'has_ember_permission', 'EMBER_PERMISSIONS', 'EMBER_PERMISSION_LABELS', 'EMBER_ALL_PERMISSIONS', 'EMBER_CHANNEL_PERMISSIONS', 'EMBER_EVERYONE_DEFAULT', 'mention', 'channel_mention', 'role_mention', 'parse_mentions', 'mentions_user', 'plain_text', 'message_link', 'parse_message_link', 'Homeserver', 'nookara_id', 'is_nookara_account', 'parse_address', 'format_address', 'invite_link', 'parse_invite_link', 'pkce_pair', 'discover_homeserver', 'EMBER_MEMBER_DEFAULT', 'CHANNEL_PERMISSION_NAMES', 'ROLE_PERMISSION_NAMES', 'channel_permission_names', 'role_permission_names', 'permission_bits', 'base_permissions', 'channel_permissions', 'can_view_channel', 'effective_channel_permissions', 'EMBER_PERMISSION_EVENTS', 'EMBER_PERMISSION_ERRORS', 'is_earlier_reply'];
 const cjs = (head + core).replace(/^export \{[^\n]*\n/m, '').replace(/^export (class|const|async function) /gm, '$1 ') + `module.exports = { ${names.join(', ')} };\n`;
 fs.writeFileSync(path.join(root, 'dist/index.cjs'), cjs);
 
@@ -129,6 +129,54 @@ export interface DeviceLogin { url: string; page: string; code: string; device_c
 /** a game played outside Hyperfocus; seconds is the time played */
 export interface PlayedGame { id: string; name: string; icon: string | null; seconds: number; first_played: any; last_played: any; hidden?: boolean }
 export interface HomeserverOptions { accessToken?: string | null; refreshToken?: string | null; botToken?: string | null; clientId?: string; onTokens?: (tokens: HomeserverTokens) => void; allowInsecure?: boolean; timeout?: number; fetch?: typeof fetch; discovery?: any }
+export interface PluginChannel { cid: string; name: string; topic: string | null; mode: string | null; access: string | null; state: any; drawn: boolean }
+export interface PluginAction { req: string; channel: PluginChannel; message?: string; id: string; value: any; values: Record<string, any>; personal?: boolean; user: { id: string; username: string; display_name: string; avatar: string | null; color: string | null; manager: boolean } }
+export interface PluginAnswer { ok?: boolean; toast?: string | { text: string; tone?: string }; errors?: Record<string, string>; reset?: boolean; view?: DynamicView | null }
+/** a part of dynamic UI, plain data: { type: 'text' | 'card' | 'button' | 'input' | ..., ... } (PROTOCOL 18.4) */
+export type Part = { type: string; [field: string]: any };
+export type DynamicView = { mode: 'ui'; body: Part[]; title?: string; access?: 'everyone' | 'managers'; settings?: boolean } | { mode: 'chat'; readonly?: boolean; placeholder?: string; notice?: { tone?: string; text: string }; header?: Part[]; access?: 'everyone' | 'managers'; settings?: boolean };
+export interface PluginOptions {
+  /** the kind of plugin */
+  app: { id: string; name: string; icon?: string; version?: string };
+  /** this one */
+  name: string; about?: string;
+  /** a PEM file, made on the first start. Keep it: a new key is a new plugin */
+  keyFile?: string;
+  /** PNG bytes, 48 KB at most */
+  icon?: Uint8Array;
+  /** only found by its code */
+  private?: boolean;
+  onChannel?: (channel: PluginChannel) => any; onAction?: (action: PluginAction) => PluginAnswer | void | Promise<PluginAnswer | void>; onMessage?: (message: any) => any;
+  reconnect?: boolean; allowInsecure?: boolean;
+  /** a WebSocket class, for Node before 22 (the ws package works) */
+  WebSocket?: any;
+}
+export class PluginError extends Error { code: string; path: string | null }
+/** a program that draws dynamic channels on an Ember homeserver (PROTOCOL 18). Needs Node: the key is kept in a file */
+export class EmberPlugin {
+  constructor(url: string, options: PluginOptions);
+  /** who it is, and the code people compare in Ember's list (both after connect()) */
+  iid: string; tag: string;
+  channels: Map<string, PluginChannel>; linked: any;
+  /** resolves when the homeserver let it in; later drops reconnect by themselves */
+  connect(): Promise<any>;
+  /** 'ready' | 'channel' | 'detached' | 'message' | 'message_edit' | 'message_delete' | 'linked' | 'unlinked' | 'problem' | 'closed' */
+  on(event: string, fn: (data: any) => any): this;
+  call(op: string, d: Record<string, unknown>): Promise<any>;
+  /** user: draw it for that person alone; view null takes that away */
+  show(cid: string, view: DynamicView | null, opts?: { user?: string }): Promise<any>;
+  /** kept with the channel on the homeserver, 8 KB at most */
+  remember(cid: string, state: any): Promise<any>;
+  say(cid: string, text: string, opts?: { name?: string; avatar?: string; color?: string; badges?: any[]; reply_to?: string; style?: 'event'; icon?: string; tone?: string; ui?: Part[] }): Promise<{ id: string; channel: string }>;
+  edit_message(id: string, changes: Record<string, unknown>): Promise<any>;
+  delete_message(id: string): Promise<any>;
+  log(id: string, ...lines: (string | { text: any; label?: string; tone?: string; key?: string })[]): Promise<any>;
+  clear_log(id: string): Promise<any>;
+  link(code: string): Promise<{ ok: boolean; server_name?: string; error?: string }>;
+  unlink(): Promise<any>;
+  close(): void;
+}
+export interface Poll { answers: { id: number; text: string; votes: number }[]; voters: number; multiple: boolean; anonymous: boolean; ends_at: number | null; closed_at: number | null; mine?: number[] }
 /** an Ember homeserver (protocol_version 2): its own accounts and many servers (slug@domain) */
 export interface Homeserver extends SocialAPI {}
 export class Homeserver {
@@ -193,7 +241,32 @@ export class Homeserver {
   join_invite(code: string): Promise<any>;
   join_address(address: string, opts?: { code?: string }): Promise<any>;
   messages(cid: string, opts?: { before?: string; after?: string; limit?: number }): Promise<any>;
-  send_message(cid: string, message: string, opts?: { reply_to?: string; attachments?: unknown[] }): Promise<any>;
+  send_message(cid: string, message: string, opts?: { reply_to?: string; attachments?: unknown[]; poll?: { answers: string[]; multiple?: boolean; anonymous?: boolean; duration?: number | null } }): Promise<any>;
+  /** minutes: null = until someone ends it */
+  send_poll(cid: string, question: string, answers: string[], opts?: { multiple?: boolean; anonymous?: boolean; minutes?: number | null; reply_to?: string }): Promise<any>;
+  vote(messageId: string, answers: number | number[]): Promise<Poll>;
+  poll_voters(messageId: string): Promise<{ id: number; count: number; users: any[] }[]>;
+  end_poll(messageId: string): Promise<Poll>;
+  forum_posts(cid: string, opts?: { before?: string; q?: string; tag?: string }): Promise<{ posts: any[]; more: boolean }>;
+  create_post(cid: string, name: string, message?: string, opts?: { tags?: string[]; attachments?: unknown[]; sticker?: string }): Promise<{ cid: string; channel: any; message: any }>;
+  update_post(cid: string, changes: { name?: string; tags?: string[]; pinned?: boolean; locked?: boolean }): Promise<any>;
+  delete_post(cid: string): Promise<any>;
+  dynamic_channel(cid: string): Promise<{ view: DynamicView; rev: number; personal: any; plugin: any; online: boolean; last_seen: number | null; logs: Record<string, any> }>;
+  press(cid: string, buttonId: string, opts?: { value?: any; values?: Record<string, any> }): Promise<{ ok: boolean; toast?: any; errors?: Record<string, string>; reset?: boolean }>;
+  press_message(messageId: string, buttonId: string, opts?: { value?: any; values?: Record<string, any> }): Promise<{ ok: boolean; toast?: any; errors?: Record<string, string>; reset?: boolean }>;
+  close_personal_view(cid: string): Promise<any>;
+  plugin_log(cid: string, logId: string, opts?: { before?: number }): Promise<{ lines: any[]; has_more: boolean }>;
+  plugins(sid: string): Promise<any[]>;
+  connected_plugins(sid: string, opts?: { q?: string; tag?: string; page?: number }): Promise<any>;
+  link_plugin(sid: string, iid: string, opts?: { cid?: string }): Promise<any>;
+  plugin_code(sid: string, opts?: { cid?: string }): Promise<{ code: string; command: string; expires_at: number }>;
+  unlink_plugin(sid: string, iid: string): Promise<any>;
+  plugin_audit(sid: string, opts?: { before?: number }): Promise<{ entries: any[]; has_more: boolean }>;
+  set_channel_plugin(cid: string, iid: string | null): Promise<any>;
+  /** with { botToken }. fields.ui: parts of dynamic UI under the message */
+  bot_send(channelId: string, content: string, fields?: { ui?: Part[]; embeds?: any[]; components?: any[]; poll?: any; [k: string]: any }): Promise<any>;
+  bot_edit(channelId: string, messageId: string, changes: Record<string, unknown>): Promise<any>;
+  bot_answer(interaction: { id: string; token: string }, kind?: number, data?: { toast?: any; errors?: Record<string, string>; ok?: boolean; reset?: boolean; ui?: Part[] | null; [k: string]: any }): Promise<any>;
   server_limits(sid: string): Promise<any>;
   tier(sid: string): Promise<any>;
   buy_tier(sid: string, tier: string): Promise<any>;

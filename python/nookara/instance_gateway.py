@@ -28,6 +28,7 @@ def _close_code(exc):
 
 class _Gateway:
     path = '/gateway'
+    fatal_codes = FATAL_CLOSE_CODES
 
     def __init__(self, instance, *, reconnect=True, min_backoff=1.0, max_backoff=30.0, timeout=30,
                  queue_size=1024, connect=None, sleep=None, jitter=None, path=None):
@@ -178,8 +179,8 @@ class _Gateway:
                     return
                 except Exception as exc:
                     code = _close_code(exc)
-                    if code in FATAL_CLOSE_CODES:
-                        self._fail(APIError(401 if code != 4003 else 403, {'error': FATAL_CLOSE_CODES[code]}))
+                    if code in self.fatal_codes:
+                        self._fail(APIError(403 if code == 4003 else 401, {'error': self.fatal_codes[code]}))
                         return
                 finally:
                     sock, self._socket = self._socket, None

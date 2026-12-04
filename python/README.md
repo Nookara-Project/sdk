@@ -532,21 +532,91 @@ bot = Client(os.environ["NOOKARA_BOT_TOKEN"], auth_scheme="Bot")
 me = bot.get_chat_api_v1_users_me()
 ```
 
-## Game servers (Ember Link, Minecraft)
+## Plugins and dynamic channels (0.12.0)
 
-On a Ember instance the game plugin connects out to the instance
-(`bonfire server https://chat.example` in the game console); an admin picks it from the
-connected list:
+A `dynamic` channel is drawn by a plugin: a program of yours that connects to the homeserver and says what the channel looks
+like, as plain data. Never HTML, so every client (web, desktop, terminal) draws it in its own style. The same channel can be a
+page with inputs and buttons one moment and a chat the next, and nobody has to reload. Minecraft servers (Ember Link) are one
+of these plugins.
 
 ```python
-for server in chat.game_connected()["instances"]:          # waiting to be linked (Manage server)
-    print(server["iid"], server["pairing_tag"], server["motd"])
-chat.game_link(iid, cid=GAME_CHANNEL_CID)
-print(chat.game_status(GAME_CHANNEL_CID))
+import asyncio
+from nookara import EmberPlugin                                 # pip install nookara[all]
+
+plugin = EmberPlugin("https://chat.example.com", app={"id": "lunch", "name": "Lunch", "icon": "coffee"},
+                     name="Lunch votes", key_file="lunch.pem")   # keep the key file: a new key is a new plugin
+votes = {"pizza": 0, "soup": 0}
+
+def page():
+    return {"mode": "ui", "body": [
+        {"type": "heading", "text": "What do we eat?"},
+        *({"type": "progress", "label": k, "value": n, "max": max(1, sum(votes.values()))} for k, n in votes.items()),
+        {"type": "form", "id": "f", "children": [
+            {"type": "radio", "id": "what", "label": "Your pick", "required": True, "options": list(votes)},
+            {"type": "button", "id": "vote", "label": "Vote", "style": "primary"}]}]}
+
+@plugin.on_channel                                               # at the start, and when someone picks this plugin
+async def draw(channel):
+    await plugin.show(channel["cid"], page())
+
+@plugin.on_action                                                # someone pressed a button
+async def pressed(action):
+    votes[action["values"]["what"]] += 1
+    await plugin.show(action["channel"]["cid"], page())
+    return {"toast": "Thanks!", "reset": True}                   # or {"errors": {"what": "Not that one."}}
+
+print("The code next to it in Ember:", plugin.tag)
+asyncio.run(plugin.run())
 ```
 
-`Client.game_*` still exist for the legacy Nookara routes. Console commands may require the
-website or the Ember app (`console_needs_bonfire`).
+In Ember, make a Dynamic channel and pick the plugin there (or give it a link code: `await plugin.link(code)`).
+
+- A chat: `show(cid, {"mode": "chat", "header": [...]})`, then `say(cid, "hi", name="Steve", avatar=..., color="#55ff55",
+  badges=[{"text": "ADMIN", "tone": "danger"}])`, `say(cid, "joined the game", name="Steve", style="event", icon="log-in")`,
+  `edit_message`, `delete_message`. `@plugin.on_message` hears what people write there.
+- A page for one person only: `show(cid, view, user=action["user"]["id"])`, or `{"view": view}` in the answer to an action.
+- `remember(cid, {...})` keeps 8 KB with the channel (`channel["state"]`), so a plugin needs no storage of its own.
+- `log("console", "a line", {"text": "Careful", "label": "WARN", "tone": "warning"})` adds to a `log` part.
+- A mistake in a view is a `PluginError` whose `path` says where (`view.body[2].id`), and the last good view stays.
+
+Every part, input and limit: PROTOCOL 18 in ember-server, or https://nookara.cc/guides/velora-api#plugins.
+
+For the people on the other side (`Instance` and `Homeserver`): `dynamic_channel(cid)`, `press(cid, "vote", values={"what":
+"soup"})`, `press_message(message_id, ...)`, `plugins()`, `connected_plugins(tag="ABC-123")`, `link_plugin(iid, cid=...)`,
+`plugin_code()`, `unlink_plugin(iid)`, `set_channel_plugin(cid, iid)`, `plugin_audit()`.
+
+### The same parts under a bot's message
+
+```python
+bot = Instance("https://chat.example.com", bot_token=TOKEN)
+bot.bot_send(channel_id, "Pizza night!", ui=[
+    {"type": "radio", "id": "size", "label": "Size", "required": True, "options": ["small", "large"]},
+    {"type": "button", "id": "order", "label": "Order", "style": "primary"}])
+
+async with bot.bot_gateway() as gateway:
+    async for event in gateway:
+        press = event.get("data") or {}
+        if event["type"] == "INTERACTION_CREATE" and "ui" in press.get("data", {}):
+            bot.bot_answer(press, toast=f"One {press['data']['ui']['values']['size']} pizza!", reset=True)  # within 3 s
+```
+
+## Polls and forums (0.12.0)
+
+```python
+message = chat.send_poll(cid, "What do we eat?", ["Pizza", "Soup"], multiple=False, anonymous=False, minutes=1440)["message"]
+poll = chat.vote(message["id"], 1)             # answer ids; vote(id) without any takes it back
+chat.poll_voters(message["id"]); chat.end_poll(message["id"])
+
+chat.forum_posts(forum_cid, q="map", tag=None)["posts"]
+post = chat.create_post(forum_cid, "The map stays grey", "Since the update.", tags=[tag_id])
+chat.send_message(post["cid"], "Same here")    # a post is a channel of its own
+chat.update_post(post["cid"], locked=True)
+```
+
+## Game servers before dynamic channels
+
+Ember servers without `features.dynamic_ui` still have the old game channels: `game_connected()`, `game_link()`,
+`game_status()` and `game_exec()` are for those. `Client.game_*` are the legacy Nookara routes.
 
 ## Bot payments (0.5.0)
 
@@ -648,6 +718,13 @@ The catalogue records the live API on 2026-10-19. Staff-only routes are left out
 input has a strict JSON Schema and not every privileged operation is tested live. The
 server remains authoritative. Internal bridge/payment integration credentials and
 deployment callbacks are not public client APIs.
+
+## Changes in 0.12.0
+
+- `EmberPlugin`: draw dynamic channels (pages with inputs and buttons, or a chat) on a homeserver.
+- Bots: `bot_send(..., ui=[...])`, `bot_edit(..., ui=...)` and `bot_answer(interaction, ...)`.
+- Polls: `send_poll`, `vote`, `poll_voters`, `end_poll`. Forums: `forum_posts`, `create_post`, `update_post`, `delete_post`.
+- Using and managing dynamic channels: `dynamic_channel`, `press`, `press_message`, `plugins`, `link_plugin` and the rest.
 
 ## Changes in 0.11.0
 

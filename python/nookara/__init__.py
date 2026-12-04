@@ -14,6 +14,7 @@ from .client import APIError, AppLinkLogin, Client, ScopeError, TransportError, 
 from .e2ee import EncryptedDMs, KeyChanged
 from .instance import Instance, execute_webhook, make_alias
 from .instance_gateway import BotGateway, InstanceGateway
+from .plugin import EmberPlugin, PluginError, plugin_identity
 from .realtime import GAME_EVENT_TYPES, NOTIFICATION_EVENT_TYPES, RealtimeClient
 from .scopes import (EMBER_APP_MASK, DEFAULT_OFF, INSTANCE_SCOPES, SCOPE_LABELS, SCOPES, has_scope, scope_bit,
                      scope_mask, scope_names)
@@ -27,7 +28,7 @@ from .mentions import (channel_mention, mention, mentions_user, message_link, pa
                        plain_text, role_mention)
 from .signing import Signer, verify_message
 
-__all__ = ["EncryptedDMs", "KeyChanged", "APIError", "ScopeError", "Client", "TransportError", "RealtimeClient", "GAME_EVENT_TYPES", "NOTIFICATION_EVENT_TYPES",
+__all__ = ["EmberPlugin", "PluginError", "plugin_identity", "EncryptedDMs", "KeyChanged", "APIError", "ScopeError", "Client", "TransportError", "RealtimeClient", "GAME_EVENT_TYPES", "NOTIFICATION_EVENT_TYPES",
            "login", "login_app", "start_app_link_login", "AppLinkLogin", "shown_name",
            "BotClient", "PaymentError", "InvalidBotToken", "MerchantUnavailable", "InvalidPaymentRequest", "BuyerError",
            "OrderConflict", "PaymentInProgress", "NotCancellable", "PaymentNotFound", "PaymentRateLimited", "PaymentTimeout",

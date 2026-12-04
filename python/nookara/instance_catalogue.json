@@ -4029,5 +4029,275 @@
       }
     ],
     "group": "Channels"
+  },
+  {
+    "operationId": "get_api_v1_channels_by_cid",
+    "method": "GET",
+    "path": "/api/v1/channels/:cid",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "cid",
+        "optional": false
+      }
+    ],
+    "group": "Forums"
+  },
+  {
+    "operationId": "get_api_v1_channels_by_cid_posts",
+    "method": "GET",
+    "path": "/api/v1/channels/:cid/posts",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "cid",
+        "optional": false
+      }
+    ],
+    "group": "Forums"
+  },
+  {
+    "operationId": "post_api_v1_channels_by_cid_posts",
+    "method": "POST",
+    "path": "/api/v1/channels/:cid/posts",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "cid",
+        "optional": false
+      }
+    ],
+    "group": "Forums"
+  },
+  {
+    "operationId": "put_api_v1_messages_by_id_poll_vote",
+    "method": "PUT",
+    "path": "/api/v1/messages/:id/poll/vote",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "id",
+        "optional": false
+      }
+    ],
+    "group": "Polls"
+  },
+  {
+    "operationId": "get_api_v1_messages_by_id_poll_voters",
+    "method": "GET",
+    "path": "/api/v1/messages/:id/poll/voters",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "id",
+        "optional": false
+      }
+    ],
+    "group": "Polls"
+  },
+  {
+    "operationId": "post_api_v1_messages_by_id_poll_end",
+    "method": "POST",
+    "path": "/api/v1/messages/:id/poll/end",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "id",
+        "optional": false
+      }
+    ],
+    "group": "Polls"
+  },
+  {
+    "operationId": "get_api_v1_dynamic_channels_by_cid",
+    "method": "GET",
+    "path": "/api/v1/dynamic/channels/:cid",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "cid",
+        "optional": false
+      }
+    ],
+    "group": "Plugins and dynamic channels"
+  },
+  {
+    "operationId": "post_api_v1_dynamic_channels_by_cid_action",
+    "method": "POST",
+    "path": "/api/v1/dynamic/channels/:cid/action",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "cid",
+        "optional": false
+      }
+    ],
+    "group": "Plugins and dynamic channels"
+  },
+  {
+    "operationId": "delete_api_v1_dynamic_channels_by_cid_personal",
+    "method": "DELETE",
+    "path": "/api/v1/dynamic/channels/:cid/personal",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "cid",
+        "optional": false
+      }
+    ],
+    "group": "Plugins and dynamic channels"
+  },
+  {
+    "operationId": "get_api_v1_dynamic_channels_by_cid_logs_by_id",
+    "method": "GET",
+    "path": "/api/v1/dynamic/channels/:cid/logs/:id",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "cid",
+        "optional": false
+      },
+      {
+        "name": "id",
+        "optional": false
+      }
+    ],
+    "group": "Plugins and dynamic channels"
+  },
+  {
+    "operationId": "post_api_v1_dynamic_messages_by_id_action",
+    "method": "POST",
+    "path": "/api/v1/dynamic/messages/:id/action",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "id",
+        "optional": false
+      }
+    ],
+    "group": "Plugins and dynamic channels"
+  },
+  {
+    "operationId": "get_api_v1_plugins_servers_by_sid",
+    "method": "GET",
+    "path": "/api/v1/plugins/servers/:sid",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "sid",
+        "optional": false
+      }
+    ],
+    "group": "Plugins and dynamic channels"
+  },
+  {
+    "operationId": "delete_api_v1_plugins_servers_by_sid_by_iid",
+    "method": "DELETE",
+    "path": "/api/v1/plugins/servers/:sid/:iid",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "sid",
+        "optional": false
+      },
+      {
+        "name": "iid",
+        "optional": false
+      }
+    ],
+    "group": "Plugins and dynamic channels"
+  },
+  {
+    "operationId": "get_api_v1_plugins_servers_by_sid_audit",
+    "method": "GET",
+    "path": "/api/v1/plugins/servers/:sid/audit",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "sid",
+        "optional": false
+      }
+    ],
+    "group": "Plugins and dynamic channels"
+  },
+  {
+    "operationId": "get_api_v1_plugins_connected",
+    "method": "GET",
+    "path": "/api/v1/plugins/connected",
+    "auth": "bearer",
+    "params": [],
+    "group": "Plugins and dynamic channels"
+  },
+  {
+    "operationId": "post_api_v1_plugins_connected_by_iid_link",
+    "method": "POST",
+    "path": "/api/v1/plugins/connected/:iid/link",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "iid",
+        "optional": false
+      }
+    ],
+    "group": "Plugins and dynamic channels"
+  },
+  {
+    "operationId": "post_api_v1_plugins_claims",
+    "method": "POST",
+    "path": "/api/v1/plugins/claims",
+    "auth": "bearer",
+    "params": [],
+    "group": "Plugins and dynamic channels"
+  },
+  {
+    "operationId": "get_api_v1_plugins_claims_by_code",
+    "method": "GET",
+    "path": "/api/v1/plugins/claims/:code",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "code",
+        "optional": false
+      }
+    ],
+    "group": "Plugins and dynamic channels"
+  },
+  {
+    "operationId": "post_bot_v1_channels_by_cid_polls_by_mid_expire",
+    "method": "POST",
+    "path": "/bot/v1/channels/:cid/polls/:mid/expire",
+    "auth": "bot",
+    "params": [
+      {
+        "name": "cid",
+        "optional": false
+      },
+      {
+        "name": "mid",
+        "optional": false
+      }
+    ],
+    "group": "Bots"
+  },
+  {
+    "operationId": "get_bot_v1_channels_by_cid_polls_by_mid_answers_by_answer",
+    "method": "GET",
+    "path": "/bot/v1/channels/:cid/polls/:mid/answers/:answer",
+    "auth": "bot",
+    "params": [
+      {
+        "name": "cid",
+        "optional": false
+      },
+      {
+        "name": "mid",
+        "optional": false
+      },
+      {
+        "name": "answer",
+        "optional": false
+      }
+    ],
+    "group": "Bots"
   }
 ]

@@ -133,11 +133,70 @@ The same `social_*` methods work on a `Homeserver` and on Nookara's `Client` (`h
 
 `test/live-homeservers.mjs` runs these against a local devstack.
 
+## Plugins and dynamic channels
+
+A `dynamic` channel is drawn by a plugin: a program of yours that connects to the homeserver and says what the channel looks like, as plain data (never HTML). The same channel can be a page with inputs and buttons one moment and a chat the next, and nobody has to reload.
+
+```js
+import { EmberPlugin } from 'nookara'; // Node 22, or pass { WebSocket } from the ws package
+
+const votes = { pizza: 0, soup: 0 };
+const page = () => ({ mode: 'ui', body: [
+  { type: 'heading', text: 'What do we eat?' },
+  ...Object.entries(votes).map(([k, n]) => ({ type: 'button', id: `vote.${k}`, label: `${k}: ${n}` })),
+] });
+const plugin = new EmberPlugin('https://chat.example.com', {
+  app: { id: 'lunch', name: 'Lunch', icon: 'coffee' }, name: 'Lunch votes', keyFile: 'lunch.pem', // keep the key file: a new key is a new plugin
+  onChannel: ch => plugin.show(ch.cid, page()),
+  async onAction(a) { votes[a.id.slice(5)]++; await plugin.show(a.channel.cid, page()); return { toast: 'Thanks!' }; },
+});
+await plugin.connect();
+console.log('The code next to it in Ember:', plugin.tag);
+```
+
+In Ember, make a Dynamic channel and pick the plugin there (or give it a link code: `plugin.link(code)`).
+
+- A chat: `show(cid, { mode: 'chat' })`, then `say(cid, 'hi', { name, avatar, color, badges })`, `say(cid, 'joined', { name, style: 'event', icon: 'log-in' })`, `edit_message`, `delete_message`. `onMessage` hears what people write.
+- A page for one person: `show(cid, view, { user: a.user.id })`, or `{ view }` in the answer to an action. `{ errors: { input_id: 'text' } }` shows next to the inputs.
+- `remember(cid, state)` keeps 8 KB with the channel (`channel.state`). `log('console', 'a line')` adds to a `log` part.
+- A mistake in a view is a `PluginError` whose `path` says where (`view.body[2].id`).
+
+Every part, input and limit: https://nookara.cc/guides/velora-api#plugins. The other side, on `Homeserver`: `dynamic_channel`, `press`, `press_message`, `plugins`, `connected_plugins`, `link_plugin`, `plugin_code`, `unlink_plugin`, `set_channel_plugin`, `plugin_audit`.
+
+Bots can put the same parts under any message:
+
+```js
+const bot = new Homeserver('https://chat.example.com', { botToken });
+await bot.bot_send(channelId, 'Pizza night!', { ui: [
+  { type: 'radio', id: 'size', label: 'Size', required: true, options: ['small', 'large'] },
+  { type: 'button', id: 'order', label: 'Order', style: 'primary' }] });
+// the bot gateway sends INTERACTION_CREATE with data.ui = { id, value, values }. Answer within 3 seconds:
+await bot.bot_answer(interaction, 6, { toast: 'Ordered!', reset: true });
+```
+
+## Polls and forums
+
+```js
+const { message } = await hs.send_poll(cid, 'What do we eat?', ['Pizza', 'Soup'], { multiple: false, anonymous: false, minutes: 1440 });
+await hs.vote(message.id, [1]); // [] takes it back
+await hs.poll_voters(message.id); await hs.end_poll(message.id);
+
+const post = await hs.create_post(forumCid, 'The map stays grey', 'Since the update.'); // a post is a channel of its own
+await hs.send_message(post.cid, 'Same here');
+const { posts, more } = await hs.forum_posts(forumCid, { q: 'map' });
+```
+
 ## Not in this package yet
 
-The Python SDK also has sign-in helpers, websockets and the bot gateway, message signing, encrypted DMs (Nookara's own) and the full Ember instance client. Here you bring a token you already have (or sign in to a homeserver with `start_login`), and this package covers REST only. Staff routes are left out.
+The Python SDK also has sign-in helpers, websockets and the bot gateway, message signing, encrypted DMs (Nookara's own) and the full Ember instance client. Here you bring a token you already have (or sign in to a homeserver with `start_login`), and apart from `EmberPlugin` this package covers REST only. Staff routes are left out.
 
 Guide: https://nookara.cc/guides/node-sdk. Every route: https://nookara.cc/guides/velora-api
+
+## Changes in 0.4.0
+
+- `EmberPlugin`: draw dynamic channels on a homeserver.
+- Bots: `bot_send`, `bot_edit`, `bot_answer`, with parts of dynamic UI under a message.
+- Polls (`send_poll`, `vote`, `poll_voters`, `end_poll`), forums (`forum_posts`, `create_post`, `update_post`, `delete_post`) and using dynamic channels (`dynamic_channel`, `press`, ...).
 
 ## Changes in 0.3.0
 

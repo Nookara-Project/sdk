@@ -1320,3 +1320,83 @@ class InstanceEndpoints:
     def put_api_v1_servers_by_sid_categories_by_name(self, *, sid, name, query=None, json=None, data=None, files=None, raw=False):
         """PUT /api/v1/servers/:sid/categories/:name."""
         return self.call('put_api_v1_servers_by_sid_categories_by_name', sid=sid, name=name, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v1_channels_by_cid(self, *, cid, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v1/channels/:cid."""
+        return self.call('get_api_v1_channels_by_cid', cid=cid, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v1_channels_by_cid_posts(self, *, cid, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v1/channels/:cid/posts."""
+        return self.call('get_api_v1_channels_by_cid_posts', cid=cid, query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v1_channels_by_cid_posts(self, *, cid, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v1/channels/:cid/posts."""
+        return self.call('post_api_v1_channels_by_cid_posts', cid=cid, query=query, json=json, data=data, files=files, raw=raw)
+
+    def put_api_v1_messages_by_id_poll_vote(self, *, id, query=None, json=None, data=None, files=None, raw=False):
+        """PUT /api/v1/messages/:id/poll/vote."""
+        return self.call('put_api_v1_messages_by_id_poll_vote', id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v1_messages_by_id_poll_voters(self, *, id, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v1/messages/:id/poll/voters."""
+        return self.call('get_api_v1_messages_by_id_poll_voters', id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v1_messages_by_id_poll_end(self, *, id, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v1/messages/:id/poll/end."""
+        return self.call('post_api_v1_messages_by_id_poll_end', id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v1_dynamic_channels_by_cid(self, *, cid, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v1/dynamic/channels/:cid."""
+        return self.call('get_api_v1_dynamic_channels_by_cid', cid=cid, query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v1_dynamic_channels_by_cid_action(self, *, cid, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v1/dynamic/channels/:cid/action."""
+        return self.call('post_api_v1_dynamic_channels_by_cid_action', cid=cid, query=query, json=json, data=data, files=files, raw=raw)
+
+    def delete_api_v1_dynamic_channels_by_cid_personal(self, *, cid, query=None, json=None, data=None, files=None, raw=False):
+        """DELETE /api/v1/dynamic/channels/:cid/personal."""
+        return self.call('delete_api_v1_dynamic_channels_by_cid_personal', cid=cid, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v1_dynamic_channels_by_cid_logs_by_id(self, *, cid, id, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v1/dynamic/channels/:cid/logs/:id."""
+        return self.call('get_api_v1_dynamic_channels_by_cid_logs_by_id', cid=cid, id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v1_dynamic_messages_by_id_action(self, *, id, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v1/dynamic/messages/:id/action."""
+        return self.call('post_api_v1_dynamic_messages_by_id_action', id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v1_plugins_servers_by_sid(self, *, sid, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v1/plugins/servers/:sid."""
+        return self.call('get_api_v1_plugins_servers_by_sid', sid=sid, query=query, json=json, data=data, files=files, raw=raw)
+
+    def delete_api_v1_plugins_servers_by_sid_by_iid(self, *, sid, iid, query=None, json=None, data=None, files=None, raw=False):
+        """DELETE /api/v1/plugins/servers/:sid/:iid."""
+        return self.call('delete_api_v1_plugins_servers_by_sid_by_iid', sid=sid, iid=iid, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v1_plugins_servers_by_sid_audit(self, *, sid, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v1/plugins/servers/:sid/audit."""
+        return self.call('get_api_v1_plugins_servers_by_sid_audit', sid=sid, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v1_plugins_connected(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v1/plugins/connected."""
+        return self.call('get_api_v1_plugins_connected', query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v1_plugins_connected_by_iid_link(self, *, iid, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v1/plugins/connected/:iid/link."""
+        return self.call('post_api_v1_plugins_connected_by_iid_link', iid=iid, query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v1_plugins_claims(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v1/plugins/claims."""
+        return self.call('post_api_v1_plugins_claims', query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v1_plugins_claims_by_code(self, *, code, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v1/plugins/claims/:code."""
+        return self.call('get_api_v1_plugins_claims_by_code', code=code, query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_bot_v1_channels_by_cid_polls_by_mid_expire(self, *, cid, mid, query=None, json=None, data=None, files=None, raw=False):
+        """POST /bot/v1/channels/:cid/polls/:mid/expire."""
+        return self.call('post_bot_v1_channels_by_cid_polls_by_mid_expire', cid=cid, mid=mid, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_bot_v1_channels_by_cid_polls_by_mid_answers_by_answer(self, *, cid, mid, answer, query=None, json=None, data=None, files=None, raw=False):
+        """GET /bot/v1/channels/:cid/polls/:mid/answers/:answer."""
+        return self.call('get_bot_v1_channels_by_cid_polls_by_mid_answers_by_answer', cid=cid, mid=mid, answer=answer, query=query, json=json, data=data, files=files, raw=raw)

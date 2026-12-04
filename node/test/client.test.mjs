@@ -2,8 +2,8 @@ import test, { before, after } from 'node:test';
 import assert from 'node:assert';
 import http from 'node:http';
 import { createRequire } from 'node:module';
-import { createHash } from 'node:crypto';
-import { startAppLinkLogin, shown_name, personal_sticker_text, parse_personal_sticker, Client, APIError, ScopeError, TransportError, ROUTES, SCOPES, scope_mask, scope_names, has_scope, VERSION, ember_permission_mask, ember_permission_names, has_ember_permission, EMBER_PERMISSIONS, EMBER_ALL_PERMISSIONS, mention, channel_mention, role_mention, parse_mentions, mentions_user, plain_text, message_link, parse_message_link, Homeserver, nookara_id, is_nookara_account, parse_address, format_address, invite_link, parse_invite_link, pkce_pair, EMBER_EVERYONE_DEFAULT, EMBER_MEMBER_DEFAULT, CHANNEL_PERMISSION_NAMES, ROLE_PERMISSION_NAMES, channel_permission_names, role_permission_names, permission_bits, base_permissions, channel_permissions, can_view_channel, effective_channel_permissions, EMBER_PERMISSION_EVENTS, EMBER_PERMISSION_ERRORS, is_earlier_reply } from '../dist/index.mjs';
+import { createHash, createPublicKey, verify } from 'node:crypto';
+import { EmberPlugin, PluginError, startAppLinkLogin, shown_name, personal_sticker_text, parse_personal_sticker, Client, APIError, ScopeError, TransportError, ROUTES, SCOPES, scope_mask, scope_names, has_scope, VERSION, ember_permission_mask, ember_permission_names, has_ember_permission, EMBER_PERMISSIONS, EMBER_ALL_PERMISSIONS, mention, channel_mention, role_mention, parse_mentions, mentions_user, plain_text, message_link, parse_message_link, Homeserver, nookara_id, is_nookara_account, parse_address, format_address, invite_link, parse_invite_link, pkce_pair, EMBER_EVERYONE_DEFAULT, EMBER_MEMBER_DEFAULT, CHANNEL_PERMISSION_NAMES, ROLE_PERMISSION_NAMES, channel_permission_names, role_permission_names, permission_bits, base_permissions, channel_permissions, can_view_channel, effective_channel_permissions, EMBER_PERMISSION_EVENTS, EMBER_PERMISSION_ERRORS, is_earlier_reply } from '../dist/index.mjs';
 
 let server, base, last;
 const STK = { sid: 's0123456789', name: 'wave', animated: false, url: 'https://nookara.cc/uploads/stickers/s0123456789.png', send: 'https://nookara.cc/uploads/stickers/s0123456789.png#wave', created_at: 1 };
@@ -592,4 +592,53 @@ test('category rename, layout renames, permission events and errors', async () =
   assert.equal(is_earlier_reply(null), false);
   assert.ok(EMBER_PERMISSION_EVENTS.includes('chat_rtc_tracks_closed'));
   for (const code of ['track_kind_mismatch', 'no_voice_permission', 'missing_access', 'category_taken']) assert.ok(EMBER_PERMISSION_ERRORS.includes(code), code);
+});
+
+test('polls, forums, dynamic channels and parts under a bot message', async () => {
+  const f = fakeFetch({ poll: {}, answers: [], plugins: [] });
+  const hs = new Homeserver('http://hs.test', { accessToken: 'T', allowInsecure: true, fetch: f });
+  await hs.send_poll('c1', 'Eat?', ['a', 'b'], { minutes: null });
+  await hs.vote('9', 2); await hs.vote('9', []); await hs.poll_voters('9'); await hs.end_poll('9');
+  await hs.create_post('c2', 'Title', 'Hi', { tags: ['t1'] });
+  await hs.press('c3', 'go', { values: { a: 1 } }); await hs.press_message('9', 'go', { value: 'x' });
+  await hs.link_plugin('s1', 'g1', { cid: 'c3' }); await hs.set_channel_plugin('c3', null);
+  const bot = new Homeserver('http://hs.test', { botToken: 'B', allowInsecure: true, fetch: f });
+  await bot.bot_send('5', 'Hi', { ui: [{ type: 'divider' }] }); await bot.bot_answer({ id: '1', token: 'tok' }, 6, { toast: 'ok' });
+  assert.deepEqual(f.calls.map(c => [c.method, c.path, c.body]).filter(c => c[0] !== 'GET'), [
+    ['POST', '/api/v1/channels/c1/messages', { message: 'Eat?', reply_to: null, attachments: [], poll: { answers: ['a', 'b'], multiple: false, anonymous: false, duration: null } }],
+    ['PUT', '/api/v1/messages/9/poll/vote', { answers: [2] }], ['PUT', '/api/v1/messages/9/poll/vote', { answers: [] }], ['POST', '/api/v1/messages/9/poll/end', null],
+    ['POST', '/api/v1/channels/c2/posts', { name: 'Title', message: 'Hi', tags: ['t1'] }],
+    ['POST', '/api/v1/dynamic/channels/c3/action', { id: 'go', value: null, values: { a: 1 } }], ['POST', '/api/v1/dynamic/messages/9/action', { id: 'go', value: 'x', values: {} }],
+    ['POST', '/api/v1/plugins/connected/g1/link', { sid: 's1', cid: 'c3' }], ['PATCH', '/api/v1/channels/c3', { config: { plugin: null } }],
+    ['POST', '/bot/v1/channels/5/messages', { content: 'Hi', ui: [{ type: 'divider' }] }], ['POST', '/bot/v1/interactions/1/tok/callback', { type: 6, data: { toast: 'ok' } }]]);
+});
+
+test('EmberPlugin: signs in with its key, draws, answers and says where a mistake is', async () => {
+  const sent = [];
+  let sock;
+  class Fake {
+    constructor(url) { this.url = url; this.readyState = 1; sock = this; queueMicrotask(() => this.say({ op: 'hello', d: { nonce: 'n0nce', heartbeat_ms: 30000 } })); }
+    say(x) { this.onmessage({ data: JSON.stringify(x) }); }
+    send(raw) {
+      const x = JSON.parse(raw); sent.push(x);
+      if (x.op === 'identify') this.say({ op: 'ready', d: { channels: [{ cid: 'c1', name: 'lunch', state: {} }], linked: null } });
+      if (x.op === 'view.set') queueMicrotask(() => this.say(x.d.view.body.length ? { op: 'error', id: x.id, d: { code: 'bad_view', message: 'nope', path: 'view.body[0]' } } : { op: 'ok', id: x.id, d: {} }));
+    }
+    close() { this.readyState = 3; this.onclose({ code: 1000, reason: '' }); }
+  }
+  const p = new EmberPlugin('https://chat.example', { app: { id: 'lunch', name: 'Lunch' }, name: 'Votes', WebSocket: Fake, onChannel: c => p.show(c.cid, { mode: 'ui', body: [] }), onAction: a => { if (a.id === 'x') throw new Error('oops'); return { toast: a.channel.name }; } });
+  const problems = [];
+  p.on('problem', e => problems.push(e.message));
+  await p.connect();
+  assert.equal(sock.url, 'wss://chat.example/plugin-gateway?v=2');
+  const who = sent[0].d, pub = createPublicKey({ key: Buffer.from(who.key, 'base64'), format: 'der', type: 'spki' });
+  assert.ok(verify(null, Buffer.from(`bonfire-gw-v1|n0nce|${p.iid}`), pub, Buffer.from(who.sig, 'base64')));
+  assert.match(p.tag, /^[0-9A-Z]{3}-[0-9A-Z]{3}$/);
+  await assert.rejects(p.show('c1', { mode: 'ui', body: [{}] }, { user: 'l:1' }), e => e instanceof PluginError && e.path === 'view.body[0]' && e.code === 'bad_view');
+  sock.say({ op: 'action', d: { req: 'r1', channel: 'c1', id: 'go', values: {} } }); sock.say({ op: 'action', d: { req: 'r2', channel: 'c1', id: 'x', values: {} } });
+  await new Promise(r => setTimeout(r, 20));
+  assert.deepEqual(sent.filter(x => x.op === 'action.result').map(x => [x.d.req, x.d.ok, x.d.toast]).sort(), [['r1', true, 'lunch'], ['r2', false, 'Something went wrong in the plugin.']]);
+  assert.deepEqual(problems, ['oops']);
+  p.close();
+  assert.equal(sent.at(-1).op, 'offline');
 });

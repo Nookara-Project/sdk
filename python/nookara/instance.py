@@ -574,11 +574,13 @@ class Instance(InstanceEndpoints):
     def messages(self, cid, *, before=None, after=None, limit=50):
         return self.get_api_v1_channels_by_cid_messages(cid=cid, query=dict(before=before, after=after, limit=limit))
 
-    def send_message(self, cid, message, *, reply_to=None, attachments=None, signature=None, sign=None, alias=None, sticker=None):
+    def send_message(self, cid, message, *, reply_to=None, attachments=None, signature=None, sign=None, alias=None, sticker=None, poll=None):
         """Post a message. ``sign=None`` signs when signing is enabled; ``False`` never signs.
 
         ``sticker=<tid>`` sends one of the server's stickers (the message may then be empty). Messages carry
         ``sticker: {tid, name, url, animated}`` (``{..., deleted: True}`` once it is deleted).
+
+        ``poll={"answers": [...], "multiple", "anonymous", "duration"}`` makes it a poll (see ``send_poll``).
 
         ``alias={"name": ..., "avatar_url": ...}`` (or ``make_alias(...)``) is for bot tokens only."""
         if signature is None:
@@ -590,7 +592,90 @@ class Instance(InstanceEndpoints):
             body['alias'] = make_alias(alias)
         if sticker is not None:
             body['sticker'] = sticker
+        if poll is not None:
+            body['poll'] = poll
         return self.post_api_v1_channels_by_cid_messages(cid=cid, json=body)
+
+    # ---- polls (features.polls)
+    def send_poll(self, cid, question, answers, *, multiple=False, anonymous=False, minutes=1440, reply_to=None, sign=None):
+        """Ask something: 2 to 10 answers, open for 5 to 44640 minutes (``minutes=None``: until someone ends it)."""
+        return self.send_message(cid, question, reply_to=reply_to, sign=sign, poll={
+            'answers': list(answers), 'multiple': multiple, 'anonymous': anonymous, 'duration': minutes})
+
+    def vote(self, message_id, *answers):
+        """Pick answers by their ``id`` (all of them at once). No ids takes the vote back. Gives the poll."""
+        return self.put_api_v1_messages_by_id_poll_vote(id=message_id, json={'answers': list(answers)})['poll']
+
+    def poll_voters(self, message_id):
+        """``[{id, count, users}]`` per answer. ``403 poll_anonymous`` when it is."""
+        return self.get_api_v1_messages_by_id_poll_voters(id=message_id)['answers']
+
+    def end_poll(self, message_id):
+        return self.post_api_v1_messages_by_id_poll_end(id=message_id)['poll']
+
+    # ---- forums (features.forums): a post is a channel of its own, so messages(), send_message() and the rest take its cid
+    def forum_posts(self, cid, *, before=None, q=None, tag=None):
+        """``{posts, more}``, newest activity first. ``before``: the ``last_message_id`` of the last one you have."""
+        return self.get_api_v1_channels_by_cid_posts(cid=cid, query={'before': before, 'q': q, 'tag': tag})
+
+    def create_post(self, cid, name, message='', *, tags=None, attachments=None, sticker=None):
+        """Start a post with its first message: ``{cid, channel, message}``."""
+        body = {'name': name, 'message': message, 'tags': tags, 'attachments': attachments, 'sticker': sticker}
+        return self.post_api_v1_channels_by_cid_posts(cid=cid, json={k: v for k, v in body.items() if v is not None})
+
+    def update_post(self, cid, **changes):
+        """``name`` and ``tags`` (its author, or a moderator), ``pinned`` and ``locked`` (a moderator)."""
+        return self.update_channel(cid, **changes)
+
+    def delete_post(self, cid):
+        return self.delete_channel(cid)
+
+    # ---- dynamic channels and the plugins that draw them (features.dynamic_ui). To make a plugin: EmberPlugin
+    def dynamic_channel(self, cid):
+        """What a dynamic channel looks like now: ``{view, personal, plugin, online, last_seen, logs}``."""
+        return self.get_api_v1_dynamic_channels_by_cid(cid=cid)
+
+    def press(self, cid, button_id, *, value=None, values=None):
+        """Press a button (or an item of a list, with its ``value``); ``values`` are the inputs by id. Gives
+        ``{ok, toast?, errors?, reset?}``. ``400 invalid_values`` has ``errors`` in the payload."""
+        return self.post_api_v1_dynamic_channels_by_cid_action(cid=cid, json={'id': button_id, 'value': value, 'values': values or {}})
+
+    def press_message(self, message_id, button_id, *, value=None, values=None):
+        """The same for the parts under a bot's or a plugin's message (``message["app"]["ui"]``)."""
+        return self.post_api_v1_dynamic_messages_by_id_action(id=message_id, json={'id': button_id, 'value': value, 'values': values or {}})
+
+    def close_personal_view(self, cid):
+        return self.delete_api_v1_dynamic_channels_by_cid_personal(cid=cid)
+
+    def plugin_log(self, cid, log_id, *, before=None):
+        return self.get_api_v1_dynamic_channels_by_cid_logs_by_id(cid=cid, id=log_id, query={'before': before})
+
+    def plugins(self, sid=None):
+        """The server's plugins (Manage channels)."""
+        return self.get_api_v1_plugins_servers_by_sid(sid=sid or self.community_id())['plugins']
+
+    def connected_plugins(self, *, sid=None, q=None, tag=None, page=None):
+        """Plugins that are connected and belong to nobody yet (Manage server). ``tag``: the code in their
+        console, and the one it belongs to is ``tag_match``."""
+        return self.get_api_v1_plugins_connected(query={'sid': sid or self.community_id(), 'q': q, 'tag': tag, 'page': page})
+
+    def link_plugin(self, iid, *, cid=None, sid=None):
+        """Link one, and give it the dynamic channel ``cid`` when that has no plugin yet."""
+        return self.post_api_v1_plugins_connected_by_iid_link(iid=iid, json={'sid': sid or self.community_id(), **({'cid': cid} if cid else {})})
+
+    def plugin_code(self, *, cid=None, sid=None):
+        """Alternative: a code for the plugin's own ``link``: ``{code, command, expires_at}``."""
+        return self.post_api_v1_plugins_claims(json={'sid': sid or self.community_id(), **({'cid': cid} if cid else {})})
+
+    def unlink_plugin(self, iid, *, sid=None):
+        return self.delete_api_v1_plugins_servers_by_sid_by_iid(sid=sid or self.community_id(), iid=iid)
+
+    def plugin_audit(self, *, sid=None, before=None):
+        return self.get_api_v1_plugins_servers_by_sid_audit(sid=sid or self.community_id(), query={'before': before})
+
+    def set_channel_plugin(self, cid, iid):
+        """Which plugin draws a dynamic channel (``None``: none)."""
+        return self.update_channel(cid, config={'plugin': iid})
 
     def edit_message(self, message_id, message, *, channel=None, sign=None, alias=_UNSET):
         """Edit a message. Bots can pass ``alias=`` to change it or ``alias=None`` to clear it."""
@@ -705,7 +790,11 @@ class Instance(InstanceEndpoints):
         """With a bot token: post to a channel (numeric channel id from the bot REST API).
 
         ``alias={"name": "Narrator", "avatar_url": "https://..."}`` shows the message under another name and
-        avatar; the author stays this bot. See ``make_alias`` for the limits."""
+        avatar; the author stays this bot. See ``make_alias`` for the limits.
+
+        ``ui=[...]`` puts parts of dynamic UI under it (text, cards, inputs, buttons), instead of an embed or next to one.
+        Presses arrive on the bot gateway as ``INTERACTION_CREATE`` with ``data.ui``; answer with ``bot_answer``.
+        ``poll={"question": {"text": ...}, "answers": [{"poll_media": {"text": ...}}], "duration": hours}`` makes it a poll."""
         body = {'content': content, **fields}
         if alias is not None:
             body['alias'] = make_alias(alias)
@@ -730,15 +819,24 @@ class Instance(InstanceEndpoints):
     def bot_messages(self, channel_id, *, limit=50, before=None, after=None):
         return self.get_bot_v1_channels_by_cid_messages(cid=channel_id, query={'limit': limit, 'before': before, 'after': after})
 
-    def bot_edit(self, channel_id, message_id, content=None, *, alias=_UNSET):
-        """Edit the bot's own message. ``alias=`` changes the alias, ``alias=None`` clears it; leave it out to keep it."""
+    def bot_answer(self, interaction, kind=6, **data):
+        """Answer an ``INTERACTION_CREATE`` (its ``data``) within 3 seconds. ``kind``: 4 writes a message, 6 does nothing, 7
+        changes the message. For a button of dynamic UI ``data`` may also have ``toast``, ``errors={input_id: text}``,
+        ``ok=False`` and ``reset=True``."""
+        return self.request('POST', f"/bot/v1/interactions/{interaction['id']}/{interaction['token']}/callback", auth=False,
+                            json={'type': kind, 'data': data})
+
+    def bot_edit(self, channel_id, message_id, content=None, *, alias=_UNSET, ui=_UNSET):
+        """Edit the bot's own message. ``ui=[...]`` changes the parts under it, ``ui=None`` takes them away. ``alias=`` changes the alias, ``alias=None`` clears it; leave it out to keep it."""
         body = {}
         if content is not None:
             body['content'] = content
         if alias is not _UNSET:
             body['alias'] = _alias_field(alias)
+        if ui is not _UNSET:
+            body['ui'] = ui
         if not body:
-            raise ValueError('Pass content and/or alias')
+            raise ValueError('Pass content, alias and/or ui')
         return self.patch_bot_v1_channels_by_cid_messages_by_mid(cid=channel_id, mid=message_id, json=body)
 
     def bot_delete(self, channel_id, message_id):
@@ -818,7 +916,8 @@ class Instance(InstanceEndpoints):
             return self.post_api_v1_import_velora(json={'ticket': ticket})
 
     def game_connected(self, *, q=None, tag=None, page=None):
-        """Game servers that connected with ``ember server <this url>`` and wait to be linked (Manage server)."""
+        """Only on Ember servers older than dynamic channels (no ``features.dynamic_ui``), like the other ``game_*`` methods:
+        game servers that connected with ``ember server <this url>`` and wait to be linked. Newer ones: ``connected_plugins``."""
         return self.get_api_v1_game_connected(query={'q': q, 'tag': tag, 'page': page})
 
     def game_link(self, iid, *, cid=None):

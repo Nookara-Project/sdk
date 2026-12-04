@@ -755,7 +755,47 @@ export class Homeserver {
   async join_address(address, { code } = {}) { const { sid } = await this.resolve(address); return code ? this.join_invite(code) : this.join(sid); }
   messages(cid, { before, after, limit = 50 } = {}) { return this.request('GET', `/api/v1/channels/${seg(cid)}/messages`, { query: { before, after, limit } }); }
   /** a message in a server channel. DMs take sealed envelopes ({ enc }) instead: they are end-to-end encrypted */
-  send_message(cid, message, { reply_to, attachments } = {}) { return this.request('POST', `/api/v1/channels/${seg(cid)}/messages`, { json: { message, reply_to: reply_to ?? null, attachments: attachments || [] } }); }
+  send_message(cid, message, { reply_to, attachments, poll } = {}) { return this.request('POST', `/api/v1/channels/${seg(cid)}/messages`, { json: { message, reply_to: reply_to ?? null, attachments: attachments || [], ...(poll ? { poll } : {}) } }); }
+  // ── polls (features.polls) ──
+  /** 2 to 10 answers, open for 5 to 44640 minutes (minutes: null = until someone ends it) */
+  send_poll(cid, question, answers, { multiple = false, anonymous = false, minutes = 1440, reply_to } = {}) { return this.send_message(cid, question, { reply_to, poll: { answers, multiple, anonymous, duration: minutes } }); }
+  /** pick answers by their id, all of them at once; [] takes the vote back. Gives the poll */
+  vote(messageId, answers) { return this.request('PUT', `/api/v1/messages/${seg(messageId)}/poll/vote`, { json: { answers: [].concat(answers) } }).then(d => d.poll); }
+  poll_voters(messageId) { return this.request('GET', `/api/v1/messages/${seg(messageId)}/poll/voters`).then(d => d.answers); }
+  end_poll(messageId) { return this.request('POST', `/api/v1/messages/${seg(messageId)}/poll/end`).then(d => d.poll); }
+  // ── forums (features.forums): a post is a channel of its own, so messages() and send_message() take its cid ──
+  forum_posts(cid, { before, q, tag } = {}) { return this.request('GET', `/api/v1/channels/${seg(cid)}/posts`, { query: { before, q, tag } }); }
+  /** a post starts with its first message: { cid, channel, message } */
+  create_post(cid, name, message = '', { tags, attachments, sticker } = {}) { return this.request('POST', `/api/v1/channels/${seg(cid)}/posts`, { json: compact({ name, message, tags, attachments, sticker }) }); }
+  /** name, tags (its author or a moderator), pinned, locked (a moderator) */
+  update_post(cid, changes) { return this.request('PATCH', `/api/v1/channels/${seg(cid)}`, { json: changes }); }
+  delete_post(cid) { return this.request('DELETE', `/api/v1/channels/${seg(cid)}`); }
+  // ── dynamic channels and the plugins that draw them (features.dynamic_ui). To make a plugin: EmberPlugin ──
+  dynamic_channel(cid) { return this.request('GET', `/api/v1/dynamic/channels/${seg(cid)}`); }
+  /** press a button (or an item of a list, with its value); values: the inputs by id */
+  press(cid, buttonId, { value = null, values = {} } = {}) { return this.request('POST', `/api/v1/dynamic/channels/${seg(cid)}/action`, { json: { id: buttonId, value, values } }); }
+  /** the same for the parts under a bot's or a plugin's message (message.app.ui) */
+  press_message(messageId, buttonId, { value = null, values = {} } = {}) { return this.request('POST', `/api/v1/dynamic/messages/${seg(messageId)}/action`, { json: { id: buttonId, value, values } }); }
+  close_personal_view(cid) { return this.request('DELETE', `/api/v1/dynamic/channels/${seg(cid)}/personal`); }
+  plugin_log(cid, logId, { before } = {}) { return this.request('GET', `/api/v1/dynamic/channels/${seg(cid)}/logs/${seg(logId)}`, { query: { before } }); }
+  plugins(sid) { return this.request('GET', `/api/v1/plugins/servers/${seg(sid)}`).then(d => d.plugins); }
+  /** connected plugins that belong to nobody yet: { plugins, total, pages, tag_match }. tag: the code in their console (the answer is tag_match) */
+  connected_plugins(sid, { q, tag, page } = {}) { return this.request('GET', '/api/v1/plugins/connected', { query: { sid, q, tag, page } }); }
+  link_plugin(sid, iid, { cid } = {}) { return this.request('POST', `/api/v1/plugins/connected/${seg(iid)}/link`, { json: compact({ sid, cid }) }); }
+  /** a code for the plugin's own link(): { code, command, expires_at } */
+  plugin_code(sid, { cid } = {}) { return this.request('POST', '/api/v1/plugins/claims', { json: compact({ sid, cid }) }); }
+  unlink_plugin(sid, iid) { return this.request('DELETE', `/api/v1/plugins/servers/${seg(sid)}/${seg(iid)}`); }
+  plugin_audit(sid, { before } = {}) { return this.request('GET', `/api/v1/plugins/servers/${seg(sid)}/audit`, { query: { before } }); }
+  /** which plugin draws a dynamic channel (null: none) */
+  set_channel_plugin(cid, iid) { return this.request('PATCH', `/api/v1/channels/${seg(cid)}`, { json: { config: { plugin: iid } } }); }
+  // ── with a bot token ({ botToken }) ──
+  /** fields: embeds, components, ui (parts of dynamic UI under it), poll (Discord's format), message_reference... */
+  bot_send(channelId, content, fields = {}) { return this.request('POST', `/bot/v1/channels/${seg(channelId)}/messages`, { json: { content, ...fields } }); }
+  /** ui: null takes the parts away */
+  bot_edit(channelId, messageId, changes) { return this.request('PATCH', `/bot/v1/channels/${seg(channelId)}/messages/${seg(messageId)}`, { json: changes }); }
+  /** answer an INTERACTION_CREATE within 3 seconds. kind: 4 writes a message, 6 nothing, 7 changes the message. For a button of dynamic UI data may
+   *  also have toast, errors: { inputId: text }, ok: false and reset: true */
+  bot_answer(interaction, kind = 6, data = {}) { return this.request('POST', `/bot/v1/interactions/${seg(interaction.id)}/${seg(interaction.token)}/callback`, { json: { type: kind, data }, auth: false }); }
   server_limits(sid) { return this.request('GET', `/api/v1/servers/${seg(sid)}/limits`); }
   tier(sid) { return this.request('GET', `/api/v2/servers/${seg(sid)}/tier`); }
   /** owner: { status: 'pending', pay_request }. 402 nookara_link_required { link_url }: link_payments() first */
@@ -806,6 +846,106 @@ export class Homeserver {
   set_admin_server_limits(sid, { overrides, note } = {}) { return this.request('PATCH', `/api/v2/homeserver/servers/${seg(sid)}/limits`, { json: compact({ overrides, note }) }); }
 }
 for (const [k, fn] of Object.entries(SOCIAL)) Homeserver.prototype[k] = fn;
+// ── Ember plugins (PROTOCOL 18) ──
+export class PluginError extends Error {
+  constructor(d) { super(d.message || d.code); this.name = 'PluginError'; this.code = d.code; this.path = d.path || null; }
+}
+const PLUGIN_FATAL = [4003, 4004, 4006, 4007, 4009]; // bad key, banned, replaced, version, app: trying again changes nothing
+const PLUGIN_EVENTS = { message: 'message', 'message.edit': 'message_edit', 'message.delete': 'message_delete' };
+/** a program that draws dynamic channels on a homeserver: one websocket, no open ports, no account. See the README */
+export class EmberPlugin {
+  constructor(url, { app, name, about, keyFile, icon, private: hidden = false, onChannel, onAction, onMessage, reconnect = true, allowInsecure = false, WebSocket: Socket } = {}) {
+    this.url = originOf(url, allowInsecure);
+    Object.assign(this, { app, name, about, icon, hidden, keyFile, reconnect, onChannel, onAction, onMessage, channels: new Map(), linked: null, iid: null, tag: null });
+    for (const [k, value] of Object.entries({ Socket, key: null, spki: null, sock: null, calls: new Map(), fns: new Map(), n: 0, wait: 1000, stopped: false, ready: false, beat: null })) Object.defineProperty(this, k, { value, writable: true, enumerable: false });
+  }
+  on(event, fn) { this.fns.set(event, [...(this.fns.get(event) || []), fn]); return this; }
+  emit(event, d) { for (const fn of this.fns.get(event) || []) this.run(fn, d); return this; }
+  // a handler that fails is told about, and never ends the connection
+  run(fn, d) { if (fn) new Promise(r => r(fn(d))).catch(e => this.problem(e)); }
+  problem(e) { if (!this.fns.has('problem')) console.error('Ember plugin:', e.message); else for (const fn of this.fns.get('problem')) try { fn(e); } catch { /* its own problem */ } }
+  async loadKey() {
+    if (this.key) return;
+    const crypto = await import('node:crypto'), fs = await import('node:fs');
+    let pem = null;
+    if (this.keyFile) try { pem = fs.readFileSync(this.keyFile); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+    this.key = pem ? crypto.createPrivateKey(pem) : crypto.generateKeyPairSync('ed25519').privateKey;
+    if (!pem && this.keyFile) fs.writeFileSync(this.keyFile, this.key.export({ format: 'pem', type: 'pkcs8' }), { mode: 0o600, flag: 'wx' });
+    this.spki = crypto.createPublicKey(this.key).export({ format: 'der', type: 'spki' });
+    const h = crypto.createHash('sha256').update(this.spki).digest(), n = h.readUInt32BE(8) >>> 2;
+    const t = [5, 4, 3, 2, 1, 0].map(i => '0123456789ABCDEFGHJKMNPQRSTVWXYZ'[(n >>> (i * 5)) & 31]).join('');
+    this.iid = 'g' + h.toString('hex').slice(0, 16);
+    this.tag = `${t.slice(0, 3)}-${t.slice(3)}`;
+    this.sign = text => crypto.sign(null, Buffer.from(text), this.key).toString('base64');
+    this.sha = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
+  }
+  /** resolves when the homeserver let it in; later drops reconnect by themselves */
+  async connect() {
+    await this.loadKey();
+    const Socket = this.Socket || globalThis.WebSocket;
+    if (!Socket) throw new TypeError('This Node has no WebSocket: use Node 22 or pass { WebSocket } from the ws package');
+    this.stopped = false;
+    return new Promise((resolve, reject) => {
+      const sock = this.sock = new Socket(`${this.url.replace(/^http/, 'ws')}/plugin-gateway?v=2`);
+      sock.onmessage = ev => { try { this.frame(JSON.parse(ev.data), resolve); } catch (e) { this.problem(e); } };
+      sock.onerror = () => {};
+      sock.onclose = ev => {
+        clearInterval(this.beat);
+        this.ready = false;
+        for (const c of this.calls.values()) c.reject(new Error('The plugin is not connected'));
+        this.calls.clear();
+        this.emit('closed', { code: ev.code, reason: ev.reason });
+        reject(Object.assign(new Error(`The homeserver closed the connection (${ev.code}${ev.reason ? ` ${ev.reason}` : ''})`), { code: ev.code }));
+        if (!this.reconnect || this.stopped || PLUGIN_FATAL.includes(ev.code)) return;
+        setTimeout(() => { if (!this.stopped) this.connect().catch(() => {}); }, this.wait * (0.75 + Math.random() / 4));
+        this.wait = Math.min(this.wait * 2, 60000);
+      };
+    });
+  }
+  frame({ op, d = {}, id }, done) {
+    const call = id === undefined ? null : this.calls.get(id);
+    if (call) { this.calls.delete(id); if (op === 'error') call.reject(new PluginError(d)); else call.resolve(d); return; }
+    if (op === 'hello') {
+      this.send('identify', compact({ v: 2, key: this.spki.toString('base64'), sig: this.sign(`bonfire-gw-v1|${d.nonce}|${this.iid}`), app: this.app, name: this.name, about: this.about, listing: this.hidden ? 'private' : undefined, icon_sha256: this.icon ? this.sha(this.icon) : undefined }));
+      this.every = d.heartbeat_ms;
+    } else if (op === 'ready') {
+      Object.assign(this, { ready: true, wait: 1000, linked: d.linked, channels: new Map(d.channels.map(c => [c.cid, c])) });
+      this.beat = setInterval(() => this.send('heartbeat', {}), this.every);
+      if (d.icon_needed && this.icon) this.send('icon', { png: Buffer.from(this.icon).toString('base64') });
+      done(d);
+      this.emit('ready', d);
+      for (const c of this.channels.values()) { this.run(this.onChannel, c); this.emit('channel', c); }
+    } else if (op === 'channel.attached') { this.channels.set(d.cid, d); this.run(this.onChannel, d); this.emit('channel', d); }
+    else if (op === 'channel.updated') Object.assign(this.channels.get(d.cid) || {}, compact({ name: d.name, topic: d.topic }));
+    else if (op === 'channel.detached') { this.channels.delete(d.channel); this.emit('detached', d); }
+    else if (op === 'action') this.act({ ...d, channel: this.channels.get(d.channel) || { cid: d.channel } });
+    else if (op in PLUGIN_EVENTS) { if (op === 'message') this.run(this.onMessage, d); this.emit(PLUGIN_EVENTS[op], d); }
+    else if (op === 'linked' || op === 'unlinked') { this.linked = op === 'linked' ? d : null; this.emit(op, d); }
+    else if (op === 'error') this.problem(new PluginError(d));
+  }
+  async act(action) {
+    let a;
+    try { a = (await this.onAction?.(action)) || {}; } catch (e) { this.problem(e); a = { ok: false, toast: 'Something went wrong in the plugin.' }; }
+    this.send('action.result', { ok: !a.errors, ...a, req: action.req });
+  }
+  send(op, d, id) { if (this.sock?.readyState !== 1) return false; this.sock.send(JSON.stringify({ op, d, id })); return true; }
+  /** any frame that gets an answer; a refusal is a PluginError */
+  call(op, d) {
+    const id = ++this.n;
+    return new Promise((resolve, reject) => { this.calls.set(id, { resolve, reject }); if (!this.ready || !this.send(op, d, id)) { this.calls.delete(id); reject(new Error('The plugin is not connected')); } });
+  }
+  show(cid, view, { user } = {}) { return this.call('view.set', { channel: cid, view, user }); }
+  remember(cid, state) { const c = this.channels.get(cid); if (c) c.state = state; return this.call('channel.state', { channel: cid, state }); }
+  say(cid, text, { name, avatar, color, badges, ...fields } = {}) { return this.call('message.send', { ...fields, channel: cid, author: compact({ name: name || this.name, avatar, color, badges }), text }); }
+  edit_message(id, changes) { return this.call('message.edit', { ...changes, id }); }
+  delete_message(id) { return this.call('message.delete', { id }); }
+  log(id, ...lines) { return this.call('log.append', { id, lines: lines.map(l => (typeof l === 'string' ? { text: l } : l)) }); }
+  clear_log(id) { return this.call('log.clear', { id }); }
+  link(code) { return this.call('link', { code }); }
+  unlink() { return this.call('unlink', {}); }
+  close() { this.stopped = true; this.send('offline', {}); try { this.sock?.close(1000); } catch { /* gone */ } }
+}
+
 export const scope_mask = (...names) => names.reduce((m, n) => { if (!(n in SCOPES)) throw new TypeError(`Unknown scope: ${n}`); return m | SCOPES[n]; }, 0);
 export const scope_names = mask => Object.keys(SCOPES).filter(n => (Number(mask) & SCOPES[n]) === SCOPES[n] && SCOPES[n]);
 export const has_scope = (mask, name) => (Number(mask) & SCOPES[name]) === SCOPES[name];
