@@ -223,6 +223,40 @@ class RealtimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([x['type'] for x in seen],['auth_token','chat_hello','chat_send','set_rich_presence','clear_rich_presence','chat_presence_watch','chat_presence_watch'])
         self.assertEqual([len(x['usernames']) for x in seen if x['type']=='chat_presence_watch'],[200,50])
 
+    async def test_status_controls_answer_presses(self):
+        from websockets.asyncio.server import serve
+        seen=[]
+        async def handler(ws):
+            await ws.recv()
+            await ws.send(json.dumps({'type':'auth_success','scopes':2048,'tos_required':False}))
+            async for raw in ws:
+                frame=json.loads(raw); seen.append(frame)
+                if frame['type']=='set_rich_presence':
+                    await ws.send(json.dumps({'type':'activity_action','req':'a1','id':'toggle','value':None,'values':{}}))
+                    await ws.send(json.dumps({'type':'activity_action','req':'a2','id':'set','value':None,'values':{'volume':40}}))
+                    await ws.send(json.dumps({'type':'activity_action','req':'a3','id':'boom','value':None,'values':{}}))
+                    await ws.send(json.dumps({'type':'presence_update'}))
+        presses=[]
+        async def on_press(p):
+            presses.append(p)
+            if p['id']=='boom': raise ValueError('nope')
+            return 'Paused' if p['id']=='toggle' else {'ok':True,'reset':True,'extra':1}
+        ui=[{'type':'button','id':'toggle','label':'Pause','icon':'pause','submit':False}]
+        async with serve(handler,'127.0.0.1',0) as server:
+            port=server.sockets[0].getsockname()[1]
+            async with RealtimeClient('dummy',url=f'ws://127.0.0.1:{port}',allow_insecure=True) as chat:
+                await chat.set_activity('Chime',type='listening',ui=ui,on_press=on_press)
+                self.assertEqual((await anext(chat))['type'],'presence_update')
+                for _ in range(50):
+                    if len([x for x in seen if x['type']=='activity_action_result'])==3: break
+                    await asyncio.sleep(.02)
+        self.assertEqual(seen[1],{'type':'set_rich_presence','activity':{'type':'listening','name':'Chime','ui':ui}})
+        self.assertEqual([p['id'] for p in presses],['toggle','set','boom']); self.assertEqual(presses[1]['values'],{'volume':40})
+        res={x['req']:x for x in seen if x['type']=='activity_action_result'}
+        self.assertEqual(res['a1'],{'type':'activity_action_result','req':'a1','toast':'Paused'})
+        self.assertEqual(res['a2'],{'type':'activity_action_result','req':'a2','ok':True,'reset':True})
+        self.assertEqual(res['a3']['ok'],False)
+
     async def test_app_token_sends_its_origin(self):
         from websockets.asyncio.server import serve
         origins=[]

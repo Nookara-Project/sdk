@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import http from 'node:http';
 import { createRequire } from 'node:module';
 import { createHash, createPublicKey, verify } from 'node:crypto';
-import { EmberPlugin, PluginError, startAppLinkLogin, shown_name, personal_sticker_text, parse_personal_sticker, Client, APIError, ScopeError, TransportError, ROUTES, SCOPES, scope_mask, scope_names, has_scope, VERSION, ember_permission_mask, ember_permission_names, has_ember_permission, EMBER_PERMISSIONS, EMBER_ALL_PERMISSIONS, mention, channel_mention, role_mention, parse_mentions, mentions_user, plain_text, message_link, parse_message_link, Homeserver, nookara_id, is_nookara_account, parse_address, format_address, invite_link, parse_invite_link, pkce_pair, EMBER_EVERYONE_DEFAULT, EMBER_MEMBER_DEFAULT, CHANNEL_PERMISSION_NAMES, ROLE_PERMISSION_NAMES, channel_permission_names, role_permission_names, permission_bits, base_permissions, channel_permissions, can_view_channel, effective_channel_permissions, EMBER_PERMISSION_EVENTS, EMBER_PERMISSION_ERRORS, is_earlier_reply } from '../dist/index.mjs';
+import { EmberPlugin, PluginError, ActivitySocket, startAppLinkLogin, shown_name, personal_sticker_text, parse_personal_sticker, Client, APIError, ScopeError, TransportError, ROUTES, SCOPES, scope_mask, scope_names, has_scope, VERSION, ember_permission_mask, ember_permission_names, has_ember_permission, EMBER_PERMISSIONS, EMBER_ALL_PERMISSIONS, mention, channel_mention, role_mention, parse_mentions, mentions_user, plain_text, message_link, parse_message_link, Homeserver, nookara_id, is_nookara_account, parse_address, format_address, invite_link, parse_invite_link, pkce_pair, EMBER_EVERYONE_DEFAULT, EMBER_MEMBER_DEFAULT, CHANNEL_PERMISSION_NAMES, ROLE_PERMISSION_NAMES, channel_permission_names, role_permission_names, permission_bits, base_permissions, channel_permissions, can_view_channel, effective_channel_permissions, EMBER_PERMISSION_EVENTS, EMBER_PERMISSION_ERRORS, is_earlier_reply } from '../dist/index.mjs';
 
 let server, base, last;
 const STK = { sid: 's0123456789', name: 'wave', animated: false, url: 'https://nookara.cc/uploads/stickers/s0123456789.png', send: 'https://nookara.cc/uploads/stickers/s0123456789.png#wave', created_at: 1 };
@@ -641,4 +641,38 @@ test('EmberPlugin: signs in with its key, draws, answers and says where a mistak
   assert.deepEqual(problems, ['oops']);
   p.close();
   assert.equal(sent.at(-1).op, 'offline');
+});
+
+
+test('ActivitySocket: a status with controls, presses answered, put back after a drop', async () => {
+  const sent = [], socks = [];
+  class Fake {
+    constructor(url, opts) { Object.assign(this, { url, opts, readyState: 1 }); socks.push(this); queueMicrotask(() => this.onopen()); }
+    say(x) { this.onmessage({ data: JSON.stringify(x) }); }
+    send(raw) { const x = JSON.parse(raw); sent.push(x); if (x.type === 'auth_token') queueMicrotask(() => this.say({ type: 'auth_success', scopes: 1 << 20 })); }
+    close(code = 1006) { this.readyState = 3; this.onclose({ code, reason: '' }); }
+  }
+  assert.throws(() => new ActivitySocket('t', { url: 'ws://x' }), /wss/);
+  const s = new ActivitySocket('tok', { origin: 'https://app.example', WebSocket: Fake, onPress: p => { if (p.id === 'x') throw new Error('oops'); return p.id === 'toggle' ? 'Paused' : { ok: true, reset: true, extra: 1 }; } });
+  const problems = [];
+  s.on('problem', e => problems.push(e.error || e.message));
+  await s.connect();
+  assert.equal(socks[0].url, 'wss://nookara.cc/'); assert.deepEqual(socks[0].opts, { headers: { Origin: 'https://app.example' } });
+  const ui = [{ type: 'button', id: 'toggle', label: 'Pause', icon: 'pause', submit: false }];
+  s.set({ name: 'Chime', type: 'listening', details: undefined, ui });
+  assert.deepEqual(sent.at(-1), { type: 'set_rich_presence', activity: { name: 'Chime', type: 'listening', ui } });
+  for (const [req, id] of [['a1', 'toggle'], ['a2', 'set'], ['a3', 'x']]) socks[0].say({ type: 'activity_action', req, id, values: {} });
+  socks[0].say({ type: 'chat_error', request: 'set_rich_presence', error: 'bad_view', path: 'ui[0]' });
+  await new Promise(r => setTimeout(r, 20));
+  const res = Object.fromEntries(sent.filter(x => x.type === 'activity_action_result').map(x => [x.req, x]));
+  assert.deepEqual(res.a1, { type: 'activity_action_result', req: 'a1', toast: 'Paused' });
+  assert.deepEqual(res.a2, { type: 'activity_action_result', req: 'a2', ok: true, reset: true });
+  assert.equal(res.a3.ok, false);
+  assert.deepEqual(problems, ['oops', 'bad_view']);
+  s.wait = 1; socks[0].close();
+  await new Promise(r => setTimeout(r, 30));
+  assert.equal(socks.length, 2);
+  assert.deepEqual(sent.slice(-2).map(x => x.type), ['auth_token', 'set_rich_presence']);
+  s.clear(); assert.equal(sent.at(-1).type, 'clear_rich_presence');
+  s.close(); await new Promise(r => setTimeout(r, 10)); assert.equal(socks.length, 2);
 });

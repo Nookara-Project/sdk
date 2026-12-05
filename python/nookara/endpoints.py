@@ -1014,6 +1014,10 @@ class Endpoints:
         """POST /chat/presence/activity. See the API reference for scopes and payloads."""
         return self.call('post_chat_presence_activity', query=query, json=json, data=data, files=files, raw=raw)
 
+    def post_chat_presence_activity_action(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """POST /chat/presence/activity/action. See the API reference for scopes and payloads."""
+        return self.call('post_chat_presence_activity_action', query=query, json=json, data=data, files=files, raw=raw)
+
     def delete_chat_presence_activity_by_key(self, *, key=None, query=None, json=None, data=None, files=None, raw=False):
         """DELETE /chat/presence/activity/:key?. See the API reference for scopes and payloads."""
         return self.call('delete_chat_presence_activity_by_key', key=key, query=query, json=json, data=data, files=files, raw=raw)

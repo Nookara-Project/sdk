@@ -186,9 +186,34 @@ await hs.send_message(post.cid, 'Same here');
 const { posts, more } = await hs.forum_posts(forumCid, { q: 'map' });
 ```
 
+## Your status, with controls
+
+An app can put buttons, sliders and the other dynamic UI parts under the status it sets. Only you see them, in Ember's panel at the bottom left, and presses come back to the app. The status lasts as long as the socket, so a dropped socket reconnects and puts it back.
+
+```js
+import { ActivitySocket } from 'nookara';
+
+let paused = false;
+const controls = () => [
+  { type: 'button', id: 'toggle', label: paused ? 'Play' : 'Pause', icon: paused ? 'play' : 'pause', submit: false },
+  { type: 'button', id: 'next', label: 'Skip', icon: 'skip-forward', submit: false },
+];
+const status = new ActivitySocket(token, { origin: 'https://my-app.example', onPress: ({ id }) => {
+  if (id === 'toggle') { paused = !paused; show(); return paused ? 'Paused' : 'Playing'; }
+  if (id === 'next') return { toast: 'Skipped' };
+} });
+const show = () => status.set({ name: 'Chime', type: 'listening', details: 'Song', state: 'Artist', paused, ui: controls() });
+await status.connect();
+show();
+```
+
+`onPress` gets `{ id, value, values }` and returns nothing, a toast, or `{ ok, toast, errors, reset }`. A status takes at most 40 parts and 16 KB, and no logs. Parts with a mistake come back through `on('problem')` as an `APIError` with `error: 'bad_view'` and a `path`. Setting a status needs the Show Activity or Chat permission. An app's token needs one of its authorized URLs as `origin`. Node before 22 passes `{ WebSocket }` from the ws package.
+
+Over HTTP (`post_chat_presence_activity`) nobody hears presses, so there `ui` only takes buttons with a `url` or `copy`.
+
 ## Not in this package yet
 
-The Python SDK also has sign-in helpers, websockets and the bot gateway, message signing, encrypted DMs (Nookara's own) and the full Ember instance client. Here you bring a token you already have (or sign in to a homeserver with `start_login`), and apart from `EmberPlugin` this package covers REST only. Staff routes are left out.
+The Python SDK also has sign-in helpers, the full user websocket and the bot gateway, message signing, encrypted DMs (Nookara's own) and the full Ember instance client. Here you bring a token you already have (or sign in to a homeserver with `start_login`), and apart from `EmberPlugin` and `ActivitySocket` this package covers REST only. Staff routes are left out.
 
 Guide: https://nookara.cc/guides/node-sdk. Every route: https://nookara.cc/guides/velora-api
 
@@ -197,6 +222,7 @@ Guide: https://nookara.cc/guides/node-sdk. Every route: https://nookara.cc/guide
 - `EmberPlugin`: draw dynamic channels on a homeserver.
 - Bots: `bot_send`, `bot_edit`, `bot_answer`, with parts of dynamic UI under a message.
 - Polls (`send_poll`, `vote`, `poll_voters`, `end_poll`), forums (`forum_posts`, `create_post`, `update_post`, `delete_post`) and using dynamic channels (`dynamic_channel`, `press`, ...).
+- `ActivitySocket`: your status with controls only you see, and presses come back to `onPress`. New route `post_chat_presence_activity_action`.
 
 ## Changes in 0.3.0
 

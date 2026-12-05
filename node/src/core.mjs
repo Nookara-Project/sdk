@@ -945,6 +945,70 @@ export class EmberPlugin {
   unlink() { return this.call('unlink', {}); }
   close() { this.stopped = true; this.send('offline', {}); try { this.sock?.close(1000); } catch { /* gone */ } }
 }
+// ── your status over Nookara's socket, with controls only you see (set_rich_presence { activity: { ui } }) ──
+/** a status that lives as long as this socket; presses on its controls call onPress. See the README */
+export class ActivitySocket {
+  constructor(token, { url = 'wss://nookara.cc/', origin = null, onPress = null, reconnect = true, timeout = 30000, allowInsecure = false, WebSocket: Socket } = {}) {
+    if (!/^wss:\/\//.test(url) && !(allowInsecure && /^ws:\/\//.test(url))) throw new TypeError('Use wss:// for a production websocket');
+    Object.assign(this, { url, origin, onPress, reconnect, timeout, activity: null, auth: null });
+    for (const [k, value] of Object.entries({ token, Socket, sock: null, fns: new Map(), wait: 1000, stopped: false })) Object.defineProperty(this, k, { value, writable: true, enumerable: false });
+  }
+  on(event, fn) { this.fns.set(event, [...(this.fns.get(event) || []), fn]); return this; }
+  emit(event, d) { for (const fn of this.fns.get(event) || []) new Promise(r => r(fn(d))).catch(e => this.problem(e)); return this; }
+  problem(e) { if (!this.fns.has('problem')) console.error('Nookara status:', e.message); else for (const fn of this.fns.get('problem')) try { fn(e); } catch { /* its own problem */ } }
+  /** resolves on auth_success; a dropped socket reconnects and puts the status back by itself */
+  connect() {
+    const Socket = this.Socket || globalThis.WebSocket;
+    if (!Socket) throw new TypeError('This Node has no WebSocket: use Node 22 or pass { WebSocket } from the ws package');
+    this.stopped = false;
+    return new Promise((resolve, reject) => {
+      let settled = false;
+      const fail = e => { if (!settled) { settled = true; clearTimeout(timer); reject(e); } };
+      const sock = this.sock = new Socket(this.url, this.origin ? { headers: { Origin: this.origin } } : undefined);
+      const timer = setTimeout(() => { fail(new Error('Nookara did not answer in time')); try { sock.close(); } catch { /* gone */ } }, this.timeout);
+      sock.onopen = () => sock.send(JSON.stringify({ type: 'auth_token', token: this.token }));
+      sock.onerror = () => {};
+      sock.onmessage = ev => {
+        let f;
+        try { f = JSON.parse(ev.data); } catch { return; }
+        if (!settled) {
+          if (['auth_error', 'auth_failed', 'error'].includes(f.type)) { this.stopped = true; fail(new APIError(401, f)); try { sock.close(); } catch { /* gone */ } return; }
+          if (f.type !== 'auth_success') return;
+          if (f.tos_required) { this.stopped = true; fail(new APIError(403, { error: 'tos_required' })); try { sock.close(); } catch { /* gone */ } return; }
+          settled = true; clearTimeout(timer); this.auth = f; this.wait = 1000;
+          if (this.activity) this.write('set_rich_presence', { activity: this.activity });
+          resolve(f);
+          return;
+        }
+        if (f.type === 'activity_action') this.press(f);
+        else if (f.type === 'chat_error' && /rich_presence|activity_action/.test(f.request || '')) this.problem(Object.assign(new APIError(400, f), { path: f.path || null }));
+        this.emit('frame', f);
+      };
+      sock.onclose = ev => {
+        fail(Object.assign(new Error(`Nookara closed the connection (${ev.code}${ev.reason ? ` ${ev.reason}` : ''})`), { code: ev.code }));
+        this.emit('closed', { code: ev.code, reason: ev.reason });
+        if (!this.reconnect || this.stopped) return;
+        setTimeout(() => { if (!this.stopped) this.connect().catch(() => {}); }, this.wait * (0.75 + Math.random() / 4));
+        this.wait = Math.min(this.wait * 2, 60000);
+      };
+    });
+  }
+  write(type, fields) { if (this.sock?.readyState !== 1) return false; this.sock.send(JSON.stringify({ ...fields, type })); return true; }
+  /** { name, type?, details?, state?, icon?, image?, url?, since?, duration?, progress?, progress_at?, paused?, ui? }: send it again to change it */
+  set(activity, { onPress } = {}) {
+    if (onPress) this.onPress = onPress;
+    this.activity = compact(activity);
+    return this.write('set_rich_presence', { activity: this.activity });
+  }
+  clear() { this.activity = null; return this.write('clear_rich_presence', {}); }
+  async press(f) {
+    let a;
+    try { a = await this.onPress?.({ id: f.id, value: f.value ?? null, values: f.values || {} }); } catch (e) { this.problem(e); a = { ok: false, toast: 'Something went wrong in the app.' }; }
+    const out = typeof a === 'string' ? { toast: a } : a && typeof a === 'object' ? compact({ ok: a.ok, toast: a.toast, errors: a.errors, reset: a.reset }) : {};
+    this.write('activity_action_result', { ...out, req: f.req });
+  }
+  close() { this.stopped = true; try { this.sock?.close(1000); } catch { /* gone */ } }
+}
 
 export const scope_mask = (...names) => names.reduce((m, n) => { if (!(n in SCOPES)) throw new TypeError(`Unknown scope: ${n}`); return m | SCOPES[n]; }, 0);
 export const scope_names = mask => Object.keys(SCOPES).filter(n => (Number(mask) & SCOPES[n]) === SCOPES[n] && SCOPES[n]);

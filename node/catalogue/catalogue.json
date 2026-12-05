@@ -6590,14 +6590,48 @@
         "since",
         "duration",
         "progress",
-        "progress_at"
+        "progress_at",
+        "paused",
+        "ui"
       ],
       "files": [],
       "errors": [
+        "bad_view",
         "name_required",
         "too_many_activities"
       ],
       "notes": "",
+      "staffOnly": false,
+      "captcha": false,
+      "legacy": false
+    },
+    {
+      "operationId": "post_chat_presence_activity_action",
+      "group": "chat",
+      "method": "POST",
+      "path": "/chat/presence/activity/action",
+      "auth": "bearer",
+      "scopes": [
+        "CHAT"
+      ],
+      "params": [],
+      "query": [],
+      "body": [
+        "key",
+        "id",
+        "value",
+        "values"
+      ],
+      "files": [],
+      "errors": [
+        "action_disabled",
+        "app_offline",
+        "app_timeout",
+        "invalid_values",
+        "rate_limited",
+        "unknown_action"
+      ],
+      "notes": "You pressed a control an app put on your own status",
       "staffOnly": false,
       "captcha": false,
       "legacy": false
@@ -18161,6 +18195,17 @@
     {
       "type": "clear_rich_presence",
       "fields": [],
+      "replies": []
+    },
+    {
+      "type": "activity_action_result",
+      "fields": [
+        "req",
+        "ok",
+        "toast",
+        "errors",
+        "reset"
+      ],
       "replies": []
     },
     {

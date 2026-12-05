@@ -375,6 +375,8 @@ class Client(SocialAPI, Endpoints):
         return self.post_im_send(json={"to": username, "message": message, "status_reply": {"text": info["text"]}})
 
     def set_activity(self, name, *, key="python-client", ttl=600, **fields):
+        """Over HTTP nobody hears presses, so ``ui=[...]`` may only hold buttons with a ``url`` or ``copy``.
+        Use ``RealtimeClient.set_activity(..., on_press=...)`` for controls your app answers."""
         return self.post_chat_presence_activity(json={**fields, "name": name, "key": key, "ttl": ttl})
 
     def clear_activity(self, key="python-client"):

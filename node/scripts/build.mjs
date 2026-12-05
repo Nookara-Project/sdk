@@ -13,7 +13,7 @@ const core = fs.readFileSync(path.join(root, 'src/core.mjs'), 'utf8').replace('_
 
 fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
 fs.writeFileSync(path.join(root, 'dist/index.mjs'), head + core);
-const names = ['APIError', 'ScopeError', 'TransportError', 'Client', 'EmberPlugin', 'PluginError', 'startAppLinkLogin', 'shown_name', 'personal_sticker_text', 'parse_personal_sticker', 'scope_mask', 'scope_names', 'has_scope', 'SCOPES', 'ROUTES', 'VERSION', 'ember_permission_mask', 'ember_permission_names', 'has_ember_permission', 'EMBER_PERMISSIONS', 'EMBER_PERMISSION_LABELS', 'EMBER_ALL_PERMISSIONS', 'EMBER_CHANNEL_PERMISSIONS', 'EMBER_EVERYONE_DEFAULT', 'mention', 'channel_mention', 'role_mention', 'parse_mentions', 'mentions_user', 'plain_text', 'message_link', 'parse_message_link', 'Homeserver', 'nookara_id', 'is_nookara_account', 'parse_address', 'format_address', 'invite_link', 'parse_invite_link', 'pkce_pair', 'discover_homeserver', 'EMBER_MEMBER_DEFAULT', 'CHANNEL_PERMISSION_NAMES', 'ROLE_PERMISSION_NAMES', 'channel_permission_names', 'role_permission_names', 'permission_bits', 'base_permissions', 'channel_permissions', 'can_view_channel', 'effective_channel_permissions', 'EMBER_PERMISSION_EVENTS', 'EMBER_PERMISSION_ERRORS', 'is_earlier_reply'];
+const names = ['APIError', 'ScopeError', 'TransportError', 'Client', 'EmberPlugin', 'PluginError', 'ActivitySocket', 'startAppLinkLogin', 'shown_name', 'personal_sticker_text', 'parse_personal_sticker', 'scope_mask', 'scope_names', 'has_scope', 'SCOPES', 'ROUTES', 'VERSION', 'ember_permission_mask', 'ember_permission_names', 'has_ember_permission', 'EMBER_PERMISSIONS', 'EMBER_PERMISSION_LABELS', 'EMBER_ALL_PERMISSIONS', 'EMBER_CHANNEL_PERMISSIONS', 'EMBER_EVERYONE_DEFAULT', 'mention', 'channel_mention', 'role_mention', 'parse_mentions', 'mentions_user', 'plain_text', 'message_link', 'parse_message_link', 'Homeserver', 'nookara_id', 'is_nookara_account', 'parse_address', 'format_address', 'invite_link', 'parse_invite_link', 'pkce_pair', 'discover_homeserver', 'EMBER_MEMBER_DEFAULT', 'CHANNEL_PERMISSION_NAMES', 'ROLE_PERMISSION_NAMES', 'channel_permission_names', 'role_permission_names', 'permission_bits', 'base_permissions', 'channel_permissions', 'can_view_channel', 'effective_channel_permissions', 'EMBER_PERMISSION_EVENTS', 'EMBER_PERMISSION_ERRORS', 'is_earlier_reply'];
 const cjs = (head + core).replace(/^export \{[^\n]*\n/m, '').replace(/^export (class|const|async function) /gm, '$1 ') + `module.exports = { ${names.join(', ')} };\n`;
 fs.writeFileSync(path.join(root, 'dist/index.cjs'), cjs);
 
@@ -174,6 +174,34 @@ export class EmberPlugin {
   clear_log(id: string): Promise<any>;
   link(code: string): Promise<{ ok: boolean; server_name?: string; error?: string }>;
   unlink(): Promise<any>;
+  close(): void;
+}
+export interface StatusPress { id: string; value: string | null; values: Record<string, unknown> }
+export type StatusAnswer = string | { ok?: boolean; toast?: string | { text: string; tone?: string }; errors?: Record<string, string>; reset?: boolean };
+export interface Activity { name: string; type?: 'playing' | 'listening' | 'watching' | 'competing' | 'streaming' | 'custom'; details?: string; state?: string; icon?: string; image?: string; url?: string; since?: number; duration?: number; progress?: number; progress_at?: number; paused?: boolean;
+  /** controls only you see under your own status: the same parts as dynamic channels, at most 40 parts and 16 KB, no logs */
+  ui?: Part[] }
+export interface ActivitySocketOptions {
+  /** default wss://nookara.cc/ */
+  url?: string;
+  /** an app's token needs one of the app's authorized URLs as the Origin */
+  origin?: string;
+  onPress?: (press: StatusPress) => StatusAnswer | void | Promise<StatusAnswer | void>;
+  reconnect?: boolean; timeout?: number; allowInsecure?: boolean;
+  /** a WebSocket class, for Node before 22 (the ws package works) */
+  WebSocket?: any;
+}
+/** your status over Nookara's socket: it lasts as long as the socket, and presses on its controls come back to onPress */
+export class ActivitySocket {
+  constructor(token: string, options?: ActivitySocketOptions);
+  activity: Activity | null; auth: any;
+  /** resolves on auth_success; a dropped socket reconnects and puts the status back by itself */
+  connect(): Promise<any>;
+  /** send it again to change it (a play button turning into pause) */
+  set(activity: Activity, opts?: { onPress?: ActivitySocketOptions['onPress'] }): boolean;
+  clear(): boolean;
+  /** 'frame' | 'problem' (bad parts come back as an APIError with error 'bad_view' and a path) | 'closed' */
+  on(event: string, fn: (data: any) => any): this;
   close(): void;
 }
 export interface Poll { answers: { id: number; text: string; votes: number }[]; voters: number; multiple: boolean; anonymous: boolean; ends_at: number | null; closed_at: number | null; mine?: number[] }

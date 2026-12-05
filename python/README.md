@@ -519,6 +519,40 @@ servers; Ember chat uses the instance gateway above. `rpc()` is only for frames 
 replies. On disconnect, reconnect, authenticate, refetch REST state and rebuild presence.
 There is no durable websocket replay.
 
+### Your status, with controls
+
+An app can put buttons, sliders and the other dynamic UI parts under the status it sets. Only you see them, in
+Ember's panel at the bottom left, and presses come back to this socket. The status lasts as long as the socket.
+
+```python
+paused = False
+
+def controls():
+    return [
+        {"type": "button", "id": "toggle", "label": "Play" if paused else "Pause",
+         "icon": "play" if paused else "pause", "submit": False},
+        {"type": "button", "id": "next", "label": "Skip", "icon": "skip-forward", "submit": False},
+    ]
+
+async def on_press(press):  # {"id", "value", "values"}
+    global paused
+    if press["id"] == "toggle":
+        paused = not paused
+        await socket.set_activity("Chime", type="listening", paused=paused, ui=controls())
+        return "Paused" if paused else "Playing"
+    return {"toast": "Skipped"}
+
+async with RealtimeClient(os.environ["NOOKARA_TOKEN"]) as socket:
+    await socket.set_activity("Chime", type="listening", details="Song", state="Artist", ui=controls(), on_press=on_press)
+    async for event in socket:
+        ...
+```
+
+`on_press` may be async, and returns None, a toast string, or `{"ok", "toast", "errors", "reset"}`. Keep reading
+events, since presses arrive through the same reader. A status takes at most 40 parts and 16 KB, and no logs. Parts
+with a mistake come back as a `chat_error` event with `error="bad_view"` and the `path`. Over HTTP
+(`Client.set_activity`) nobody hears presses, so there `ui` only takes buttons with a `url` or `copy`.
+
 This package transports voice signaling but does not implement WebRTC, audio
 capture/playback or a desktop UI. See the voice guide for a WebRTC implementation,
 including two peer connections and subscription snapshots.
@@ -725,6 +759,8 @@ deployment callbacks are not public client APIs.
 - Bots: `bot_send(..., ui=[...])`, `bot_edit(..., ui=...)` and `bot_answer(interaction, ...)`.
 - Polls: `send_poll`, `vote`, `poll_voters`, `end_poll`. Forums: `forum_posts`, `create_post`, `update_post`, `delete_post`.
 - Using and managing dynamic channels: `dynamic_channel`, `press`, `press_message`, `plugins`, `link_plugin` and the rest.
+- Your status with controls: `RealtimeClient.set_activity(name, ui=[...], on_press=...)`. Only you see them, and
+  presses come back to `on_press`. New route `post_chat_presence_activity_action`.
 
 ## Changes in 0.11.0
 
