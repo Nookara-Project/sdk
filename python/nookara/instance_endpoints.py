@@ -1400,3 +1400,23 @@ class InstanceEndpoints:
     def get_bot_v1_channels_by_cid_polls_by_mid_answers_by_answer(self, *, cid, mid, answer, query=None, json=None, data=None, files=None, raw=False):
         """GET /bot/v1/channels/:cid/polls/:mid/answers/:answer."""
         return self.call('get_bot_v1_channels_by_cid_polls_by_mid_answers_by_answer', cid=cid, mid=mid, answer=answer, query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v1_messages_by_id_captcha(self, *, id, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v1/messages/:id/captcha."""
+        return self.call('post_api_v1_messages_by_id_captcha', id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_api_v1_messages_by_id_captcha_end(self, *, id, query=None, json=None, data=None, files=None, raw=False):
+        """POST /api/v1/messages/:id/captcha/end."""
+        return self.call('post_api_v1_messages_by_id_captcha_end', id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_api_v1_messages_by_id_captcha_users(self, *, id, query=None, json=None, data=None, files=None, raw=False):
+        """GET /api/v1/messages/:id/captcha/users."""
+        return self.call('get_api_v1_messages_by_id_captcha_users', id=id, query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_bot_v1_channels_by_cid_captchas_by_mid_end(self, *, cid, mid, query=None, json=None, data=None, files=None, raw=False):
+        """POST /bot/v1/channels/:cid/captchas/:mid/end."""
+        return self.call('post_bot_v1_channels_by_cid_captchas_by_mid_end', cid=cid, mid=mid, query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_bot_v1_channels_by_cid_captchas_by_mid_users(self, *, cid, mid, query=None, json=None, data=None, files=None, raw=False):
+        """GET /bot/v1/channels/:cid/captchas/:mid/users."""
+        return self.call('get_bot_v1_channels_by_cid_captchas_by_mid_users', cid=cid, mid=mid, query=query, json=json, data=data, files=files, raw=raw)

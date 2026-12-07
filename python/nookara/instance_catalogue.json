@@ -4299,5 +4299,78 @@
       }
     ],
     "group": "Bots"
+  },
+  {
+    "operationId": "post_api_v1_messages_by_id_captcha",
+    "method": "POST",
+    "path": "/api/v1/messages/:id/captcha",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "id",
+        "optional": false
+      }
+    ],
+    "group": "Messages"
+  },
+  {
+    "operationId": "post_api_v1_messages_by_id_captcha_end",
+    "method": "POST",
+    "path": "/api/v1/messages/:id/captcha/end",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "id",
+        "optional": false
+      }
+    ],
+    "group": "Messages"
+  },
+  {
+    "operationId": "get_api_v1_messages_by_id_captcha_users",
+    "method": "GET",
+    "path": "/api/v1/messages/:id/captcha/users",
+    "auth": "bearer",
+    "params": [
+      {
+        "name": "id",
+        "optional": false
+      }
+    ],
+    "group": "Messages"
+  },
+  {
+    "operationId": "post_bot_v1_channels_by_cid_captchas_by_mid_end",
+    "method": "POST",
+    "path": "/bot/v1/channels/:cid/captchas/:mid/end",
+    "auth": "bot",
+    "params": [
+      {
+        "name": "cid",
+        "optional": false
+      },
+      {
+        "name": "mid",
+        "optional": false
+      }
+    ],
+    "group": "Bots"
+  },
+  {
+    "operationId": "get_bot_v1_channels_by_cid_captchas_by_mid_users",
+    "method": "GET",
+    "path": "/bot/v1/channels/:cid/captchas/:mid/users",
+    "auth": "bot",
+    "params": [
+      {
+        "name": "cid",
+        "optional": false
+      },
+      {
+        "name": "mid",
+        "optional": false
+      }
+    ],
+    "group": "Bots"
   }
 ]

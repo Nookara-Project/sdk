@@ -763,6 +763,11 @@ export class Homeserver {
   vote(messageId, answers) { return this.request('PUT', `/api/v1/messages/${seg(messageId)}/poll/vote`, { json: { answers: [].concat(answers) } }).then(d => d.poll); }
   poll_voters(messageId) { return this.request('GET', `/api/v1/messages/${seg(messageId)}/poll/voters`).then(d => d.answers); }
   end_poll(messageId) { return this.request('POST', `/api/v1/messages/${seg(messageId)}/poll/end`).then(d => d.poll); }
+  // ── captchas (features.captcha, PROTOCOL 6.10): a bot asks people to prove they are human ──
+  /** hand in the token Cap's widget gave (features.captcha says where its calls go). Gives the captcha */
+  solve_captcha(messageId, token) { return this.request('POST', `/api/v1/messages/${seg(messageId)}/captcha`, { json: { token } }).then(d => d.captcha); }
+  end_captcha(messageId) { return this.request('POST', `/api/v1/messages/${seg(messageId)}/captcha/end`).then(d => d.captcha); }
+  captcha_users(messageId) { return this.request('GET', `/api/v1/messages/${seg(messageId)}/captcha/users`).then(d => d.users); }
   // ── forums (features.forums): a post is a channel of its own, so messages() and send_message() take its cid ──
   forum_posts(cid, { before, q, tag } = {}) { return this.request('GET', `/api/v1/channels/${seg(cid)}/posts`, { query: { before, q, tag } }); }
   /** a post starts with its first message: { cid, channel, message } */
@@ -791,6 +796,11 @@ export class Homeserver {
   // ── with a bot token ({ botToken }) ──
   /** fields: embeds, components, ui (parts of dynamic UI under it), poll (Discord's format), message_reference... */
   bot_send(channelId, content, fields = {}) { return this.request('POST', `/bot/v1/channels/${seg(channelId)}/messages`, { json: { content, ...fields } }); }
+  /** a message with the captcha widget under it. user (a numeric id): only they can solve it, for 5 minutes unless minutes says
+   *  (minutes: null = until bot_end_captcha). Solves come on the gateway as CAPTCHA_SOLVE, one that runs out as CAPTCHA_EXPIRE */
+  bot_send_captcha(channelId, content = '', { user, minutes, ...fields } = {}) { return this.bot_send(channelId, content, { ...fields, captcha: { ...(user != null ? { user: String(user) } : {}), ...(minutes !== undefined ? { duration: minutes } : {}) } }); }
+  bot_end_captcha(channelId, messageId) { return this.request('POST', `/bot/v1/channels/${seg(channelId)}/captchas/${seg(messageId)}/end`); }
+  bot_captcha_users(channelId, messageId) { return this.request('GET', `/bot/v1/channels/${seg(channelId)}/captchas/${seg(messageId)}/users`).then(d => d.users); }
   /** ui: null takes the parts away */
   bot_edit(channelId, messageId, changes) { return this.request('PATCH', `/bot/v1/channels/${seg(channelId)}/messages/${seg(messageId)}`, { json: changes }); }
   /** answer an INTERACTION_CREATE within 3 seconds. kind: 4 writes a message, 6 nothing, 7 changes the message. For a button of dynamic UI data may

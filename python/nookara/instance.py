@@ -613,6 +613,19 @@ class Instance(InstanceEndpoints):
     def end_poll(self, message_id):
         return self.post_api_v1_messages_by_id_poll_end(id=message_id)['poll']
 
+    # ---- captchas (features.captcha, PROTOCOL 6.10): a bot asks people to prove they are human
+    def solve_captcha(self, message_id, token):
+        """Hand in the token Cap's widget gave (features.captcha says where the widget's calls go). Gives the captcha."""
+        return self.post_api_v1_messages_by_id_captcha(id=message_id, json={'token': token})['captcha']
+
+    def end_captcha(self, message_id):
+        """Its bot, or Manage messages: nobody can solve it any more."""
+        return self.post_api_v1_messages_by_id_captcha_end(id=message_id)['captcha']
+
+    def captcha_users(self, message_id):
+        """Who solved it (its bot, or Manage messages), with ``solved_at``."""
+        return self.get_api_v1_messages_by_id_captcha_users(id=message_id)['users']
+
     # ---- forums (features.forums): a post is a channel of its own, so messages(), send_message() and the rest take its cid
     def forum_posts(self, cid, *, before=None, q=None, tag=None):
         """``{posts, more}``, newest activity first. ``before``: the ``last_message_id`` of the last one you have."""
@@ -799,6 +812,26 @@ class Instance(InstanceEndpoints):
         if alias is not None:
             body['alias'] = make_alias(alias)
         return self.post_bot_v1_channels_by_cid_messages(cid=channel_id, json=body)
+
+    def bot_send_captcha(self, channel_id, content='', *, user=None, minutes=_UNSET, **fields):
+        """With a bot token: a message with the captcha widget under it (features.captcha, PROTOCOL 6.10).
+
+        ``user`` (a numeric user id): only they can solve it; it runs out after 5 minutes unless ``minutes`` says otherwise.
+        ``minutes=None`` keeps it open until ``bot_end_captcha``. Solves arrive on the bot gateway as ``CAPTCHA_SOLVE``
+        (``user_id``, ``user``, ``mine``: True for this bot's own), one that runs out as ``CAPTCHA_EXPIRE``."""
+        captcha = {}
+        if user is not None:
+            captcha['user'] = str(user)
+        if minutes is not _UNSET:
+            captcha['duration'] = minutes
+        return self.bot_send(channel_id, content, captcha=captcha, **fields)
+
+    def bot_end_captcha(self, channel_id, message_id):
+        return self.post_bot_v1_channels_by_cid_captchas_by_mid_end(cid=channel_id, mid=message_id)
+
+    def bot_captcha_users(self, channel_id, message_id):
+        """Who solved it: users with ``solved_at``."""
+        return self.get_bot_v1_channels_by_cid_captchas_by_mid_users(cid=channel_id, mid=message_id)['users']
 
     def bot_discovery(self):
         """``GET /bot/discovery`` (no token): the REST and gateway addresses of this instance."""
