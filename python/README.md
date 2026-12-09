@@ -753,6 +753,17 @@ input has a strict JSON Schema and not every privileged operation is tested live
 server remains authoritative. Internal bridge/payment integration credentials and
 deployment callbacks are not public client APIs.
 
+## Changes in 0.14.0
+
+- Evolving badges. Account age, Pro streak and credits are now one badge each whose level, name and icon change over
+  time. Badge payloads keep `name`, `description` and `icon_url` and add `slug`, and the evolving ones add `family`,
+  `level`, `max_level` and `progress` (`{current, next, unit, next_name}`, `None` at the top level). `badges_of(username)`
+  reads someone's badges, `badge_levels()` lists every badge with the levels of the evolving ones. The old `years_1/2/5`,
+  `credit_collector`, `credit_hoarder`, `credit_baron` and `economy_mogul` badges are gone.
+- What's new: `whats_new()` gives the changelog entries this account hasn't seen yet (`{id, date, title, markdown}`,
+  newest first) and the badges that evolved since it last looked. `mark_whats_new_seen(ids=None)` marks them seen on
+  every device. Routes: `GET /account/whats-new`, `POST /account/whats-new/seen`.
+
 ## Changes in 0.12.0
 
 - `EmberPlugin`: draw dynamic channels (pages with inputs and buttons, or a chat) on a homeserver.

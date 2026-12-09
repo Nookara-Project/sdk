@@ -265,6 +265,22 @@ class ProfileFieldTests(Base):
             api.delete_profile_field('pet')
             self.assertEqual(self.last()[0], 'DELETE')
 
+    def test_whats_new_and_badges(self):
+        nk = Client('T', base_url=self.url, allow_insecure=True)
+        Handler.responses = {
+            ('GET', '/account/whats-new'): (200, {'entries': [{'id': 'evolving-badges', 'date': '2026-12-08', 'title': 'x', 'markdown': 'y'}], 'evolutions': []}),
+            ('GET', '/badges/user/nat'): (200, {'badges': [{'name': 'Tree', 'slug': 'account_age', 'level': 6, 'max_level': 9}]}),
+            ('GET', '/badges/all'): (200, {'badges': [{'name': 'Account age', 'slug': 'account_age', 'levels': []}]}),
+        }
+        self.assertEqual(nk.whats_new()['entries'][0]['id'], 'evolving-badges')
+        nk.mark_whats_new_seen()
+        self.assertEqual([(m, p, json.loads(b) if b else None) for m, p, _, b in Handler.seen[-2:]], [
+            ('GET', '/account/whats-new', None), ('POST', '/account/whats-new/seen', {'ids': ['evolving-badges']})])
+        nk.mark_whats_new_seen(['a'])
+        self.assertEqual(json.loads(Handler.seen[-1][3]), {'ids': ['a']})
+        self.assertEqual(nk.badges_of('nat')[0]['level'], 6)
+        self.assertEqual(nk.badge_levels()[0]['slug'], 'account_age')
+
     def test_played_games(self):
         nk = Client('T', base_url=self.url, allow_insecure=True)
         Handler.responses = {('GET', '/hyperfocus/profile/nat'): (200, {'other_games': [{'id': 'x', 'seconds': 60}]})}

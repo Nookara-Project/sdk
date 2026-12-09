@@ -156,6 +156,15 @@ export class Client {
   }
   forget_played_games() { return this.request('DELETE', '/chat/games'); }
   save_played_games(on = true) { return this.request('PATCH', '/chat/settings', { json: { save_games: !!on } }); }
+  // What's new + evolving badges (0.6.0)
+  /** { entries: [{ id, date, title, markdown }] newest first, evolutions: [{ slug, family, max_level, from, to }] } */
+  whats_new() { return this.request('GET', '/account/whats-new'); }
+  async mark_whats_new_seen(ids = null) {
+    if (ids == null) ids = ((await this.whats_new())?.entries || []).map(e => e.id);
+    return this.request('POST', '/account/whats-new/seen', { json: { ids: [...ids] } });
+  }
+  async badges_of(username) { return (await this.request('GET', `/badges/user/${encodeURIComponent(username)}`))?.badges || []; }
+  async badge_levels() { return (await this.request('GET', '/badges/all', { auth: false }))?.badges || []; }
   async games_of(username) { return (await this.request('GET', `/hyperfocus/profile/${encodeURIComponent(username)}`, { auth: false })).other_games || []; }
   // clone locks (0.1.6): Lock my emojis and stickers, and may a picture be copied?
   lock_my_emojis(on = true) { return this.request('PATCH', '/chat/settings', { json: { lock_emojis: !!on } }); }

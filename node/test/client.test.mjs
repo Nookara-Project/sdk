@@ -429,6 +429,26 @@ test('profile fields on Homeserver and Client, and played games', async () => {
   await assert.rejects(nk.forget_played_game(''), TypeError);
 });
 
+test('whats new and evolving badges', async () => {
+  const f = fakeFetch({
+    'GET /account/whats-new': [200, { entries: [{ id: 'evolving-badges', date: '2026-12-08', title: 'x', markdown: 'y' }], evolutions: [] }],
+    'GET /badges/user/nat': [200, { badges: [{ name: 'Tree', slug: 'account_age', level: 6, max_level: 9 }] }],
+    'GET /badges/all': [200, { badges: [{ name: 'Account age', slug: 'account_age', levels: [] }] }],
+  });
+  const nk = new Client('T', { baseUrl: 'http://nk.test', allowInsecure: true, fetch: f });
+  assert.equal((await nk.whats_new()).entries[0].id, 'evolving-badges');
+  await nk.mark_whats_new_seen();
+  assert.deepEqual(f.calls.slice(-2).map(c => [c.method, c.path, c.body]), [['GET', '/account/whats-new', null], ['POST', '/account/whats-new/seen', { ids: ['evolving-badges'] }]]);
+  await nk.mark_whats_new_seen(['a']);
+  assert.deepEqual(f.calls.at(-1).body, { ids: ['a'] });
+  assert.equal((await nk.badges_of('nat'))[0].level, 6);
+  assert.equal((await nk.badge_levels())[0].slug, 'account_age');
+  assert.equal(f.calls.at(-1).auth, null);
+  assert.equal(typeof nk.call, 'function');
+  await nk.call('post_account_whats_new_seen', { json: { ids: [] } });
+  assert.equal(f.calls.at(-1).path, '/account/whats-new/seen');
+});
+
 test('social api on Homeserver and Client, admin and account routes', async () => {
   for (const make of [f => new Homeserver('http://hs.test', { accessToken: 'T', allowInsecure: true, fetch: f }), f => new Client('T', { baseUrl: 'http://hs.test', allowInsecure: true, fetch: f })]) {
     const f = fakeFetch({});

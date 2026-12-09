@@ -126,6 +126,12 @@ export interface HomeserverTokens { access_token: string; refresh_token?: string
 export interface HomeserverLogin { url: string; state: string; verifier: string; redirect_uri: string }
 /** a sign-in by code: show url (or page and code) to the person */
 export interface DeviceLogin { url: string; page: string; code: string; device_code: string; interval: number; expires_at: number }
+/** a Nookara badge. Evolving ones (slug account_age, pro, credits) have family, level, max_level and progress */
+export interface BadgeProgress { current: number | null; next: number | null; unit: 'months' | 'credits' | 'share'; next_name: string }
+export interface Badge { id?: number; name: string; description: string; icon_url: string; granted_at?: string; slug?: string; family?: string; level?: number; max_level?: number; progress?: BadgeProgress | null; unit?: string; levels?: { level: number; name: string; description: string; icon_url: string; at: number | null }[] }
+export interface ChangelogEntry { id: string; date: string; title: string; markdown: string }
+export interface BadgeLevel { level: number; name: string; description: string; icon_url: string }
+export interface BadgeEvolution { slug: string; family: string; max_level: number; from: BadgeLevel; to: BadgeLevel }
 /** a game played outside Hyperfocus; seconds is the time played */
 export interface PlayedGame { id: string; name: string; icon: string | null; seconds: number; first_played: any; last_played: any; hidden?: boolean }
 export interface HomeserverOptions { accessToken?: string | null; refreshToken?: string | null; botToken?: string | null; clientId?: string; onTokens?: (tokens: HomeserverTokens) => void; allowInsecure?: boolean; timeout?: number; fetch?: typeof fetch; discovery?: any }
@@ -417,6 +423,14 @@ export class Client {
   save_played_games(on?: boolean): Promise<any>;
   /** the games someone shows, no sign-in needed */
   games_of(username: string): Promise<PlayedGame[]>;
+  /** what Ember's What's new popup would show you: changelog entries not seen yet (newest first) and badges that evolved */
+  whats_new(): Promise<{ entries: ChangelogEntry[]; evolutions: BadgeEvolution[] }>;
+  /** close it: these entries (default: all of whats_new() now) are seen on every device, badges at their level */
+  mark_whats_new_seen(ids?: string[] | null): Promise<{ success: true; seen: string[] }>;
+  /** someone's badges; evolving ones (account_age, pro, credits) carry level, max_level and progress */
+  badges_of(username: string): Promise<Badge[]>;
+  /** every badge; evolving ones list their levels */
+  badge_levels(): Promise<Badge[]>;
   /** add one: a Blob/File or [filename, bytes, mime] (PNG, JPG, GIF or WebP, 4 MB; shrunk to 320 px) */
   add_personal_sticker(file: Blob | [string, Uint8Array | ArrayBuffer | string, string?], name?: string, opts?: { source?: string }): Promise<PersonalSticker>;
   /** your personal emojis (25, or 100 with Pro) */

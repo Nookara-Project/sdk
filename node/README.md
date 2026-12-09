@@ -217,6 +217,11 @@ The Python SDK also has sign-in helpers, the full user websocket and the bot gat
 
 Guide: https://nookara.cc/guides/node-sdk. Every route: https://nookara.cc/guides/velora-api
 
+## Changes in 0.6.0
+
+- Evolving badges: account age, Pro streak and credits are one badge each whose level, name and icon change over time. Badge payloads keep `name`, `description` and `icon_url` and add `slug`; the evolving ones add `family`, `level`, `max_level` and `progress` (`{ current, next, unit, next_name }`, `null` at the top level). `badges_of(username)` reads someone's badges and `badge_levels()` lists every badge with the levels of the evolving ones. The old `years_*` and four credit badges are gone.
+- What's new: `whats_new()` gives the changelog entries this account hasn't seen yet (newest first) and the badges that evolved since it last looked; `mark_whats_new_seen(ids?)` marks them seen on every device.
+
 ## Changes in 0.4.0
 
 - `EmberPlugin`: draw dynamic channels on a homeserver.

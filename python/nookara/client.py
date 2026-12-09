@@ -697,6 +697,32 @@ class Client(SocialAPI, Endpoints):
         """Turn saving of games played outside Hyperfocus on or off (the chat setting ``save_games``). Returns your settings."""
         return self.patch_chat_settings(json={'save_games': bool(on)})
 
+    # What's new + evolving badges (0.14.0)
+    def whats_new(self):
+        """What Ember's "What's new" popup would show you: ``{"entries": [{id, date, title, markdown}], "evolutions": [{slug,
+        family, max_level, from: {level, name, description, icon_url}, to: {...}}]}``. Entries are newest first, and only the
+        ones this account hasn't seen yet, on any device. ``evolutions`` are your evolving badges (account age, Pro streak,
+        credits) that went up a level since you last looked."""
+        return self.get_account_whats_new()
+
+    def mark_whats_new_seen(self, ids=None):
+        """Close the popup: the entries with these ids (default: everything ``whats_new()`` gives now) are seen on every
+        device, and your badges are seen at their level."""
+        if ids is None:
+            ids = [e.get('id') for e in (self.whats_new() or {}).get('entries') or []]
+        return self.post_account_whats_new_seen(json={'ids': list(ids)})
+
+    def badges_of(self, username):
+        """Someone's badges: ``[{id, name, description, icon_url, granted_at, slug}]``. An evolving badge (``slug``
+        ``account_age``, ``pro`` or ``credits``) also has ``family``, ``level``, ``max_level`` and ``progress``: ``{current,
+        next, unit, next_name}`` toward the next level (``None`` at the top; ``current`` of credits is only there for you)."""
+        return (self.get_badges_user_by_username(username=username) or {}).get('badges') or []
+
+    def badge_levels(self):
+        """Every badge there is. Evolving ones list each level: ``levels: [{level, name, description, icon_url, at}]``
+        (``at`` = months for account age and Pro streak, credits for credits, ``None`` for the Mogul rule)."""
+        return (self.get_badges_all() or {}).get('badges') or []
+
     def games_of(self, username):
         """The games someone played outside Hyperfocus and shows: ``[{id, name, icon, seconds, first_played, last_played}]``
         (``other_games`` of ``GET /hyperfocus/profile/:username``, which also has their Hyperfocus games). No sign-in needed."""

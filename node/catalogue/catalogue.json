@@ -2780,6 +2780,42 @@
       "legacy": false
     },
     {
+      "operationId": "get_account_whats_new",
+      "group": "account",
+      "method": "GET",
+      "path": "/account/whats-new",
+      "auth": "bearer",
+      "scopes": [],
+      "params": [],
+      "query": [],
+      "body": [],
+      "files": [],
+      "errors": [],
+      "notes": "Ember's What's new popup: the changelog entries this account hasn't seen ({id, date, title, markdown}, newest first) and the evolving badges that went up a level ({slug, family, max_level, from, to}).",
+      "staffOnly": false,
+      "captcha": false,
+      "legacy": false
+    },
+    {
+      "operationId": "post_account_whats_new_seen",
+      "group": "account",
+      "method": "POST",
+      "path": "/account/whats-new/seen",
+      "auth": "bearer",
+      "scopes": [],
+      "params": [],
+      "query": [],
+      "body": [
+        "ids"
+      ],
+      "files": [],
+      "errors": [],
+      "notes": "The popup was closed: these entries are seen on every device, and the badges are seen at their level.",
+      "staffOnly": false,
+      "captcha": false,
+      "legacy": false
+    },
+    {
       "operationId": "get_account_search",
       "group": "account",
       "method": "GET",

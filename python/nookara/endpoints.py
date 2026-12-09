@@ -454,6 +454,14 @@ class Endpoints:
         """POST /account/notices/:id/seen. See the API reference for scopes and payloads."""
         return self.call('post_account_notices_by_id_seen', id=id, query=query, json=json, data=data, files=files, raw=raw)
 
+    def get_account_whats_new(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """GET /account/whats-new. See the API reference for scopes and payloads."""
+        return self.call('get_account_whats_new', query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_account_whats_new_seen(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """POST /account/whats-new/seen. See the API reference for scopes and payloads."""
+        return self.call('post_account_whats_new_seen', query=query, json=json, data=data, files=files, raw=raw)
+
     def get_account_search(self, *, query=None, json=None, data=None, files=None, raw=False):
         """GET /account/search. See the API reference for scopes and payloads."""
         return self.call('get_account_search', query=query, json=json, data=data, files=files, raw=raw)
