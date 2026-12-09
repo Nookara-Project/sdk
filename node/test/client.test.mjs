@@ -498,6 +498,29 @@ test('nookara pro gifts', async () => {
   for (const bad of [`https://evil.cc/gift/${code}`, 'short', `https://nookara.cc/gift/${code}x`, '']) assert.throws(() => gift_code(bad), TypeError);
 });
 
+test('ember server tags', async () => {
+  const tag = { id: 'abc:s1', sid: 's1', tag: 'NK', icon_url: 'https://x/i.png' };
+  const f = fakeFetch({
+    'GET /account/server-tag': [200, { server_tag: tag }],
+    'DELETE /account/server-tag': [200, { success: true }],
+    'GET /ember/server-tags/abc%3As1': [200, { server: { ...tag, name: 'Nook', joinable: true } }],
+    'PATCH /api/v1/servers/s1': [200, { server: { tag: 'NK' } }],
+    'POST /api/v1/servers/s1/tag/wear': [200, { server_tag: tag }],
+  });
+  const nk = new Client('T', { baseUrl: 'http://nk.test', allowInsecure: true, fetch: f });
+  assert.equal((await nk.my_server_tag()).server_tag.tag, 'NK');
+  await nk.clear_server_tag();
+  assert.equal(f.calls.at(-1).method, 'DELETE');
+  assert.equal((await nk.server_tag_info('abc:s1')).name, 'Nook');
+  assert.equal(f.calls.at(-1).auth, null);
+  const hs = new Homeserver('http://nk.test', { accessToken: 'T', allowInsecure: true, fetch: f });
+  await hs.set_server_tag('s1', 'nk');
+  assert.deepEqual(f.calls.at(-1).body, { tag: 'nk' });
+  await hs.set_server_tag('s1', null);
+  assert.deepEqual(f.calls.at(-1).body, { tag: null });
+  assert.equal((await hs.wear_server_tag('s1')).server_tag.sid, 's1');
+});
+
 test('social api on Homeserver and Client, admin and account routes', async () => {
   for (const make of [f => new Homeserver('http://hs.test', { accessToken: 'T', allowInsecure: true, fetch: f }), f => new Client('T', { baseUrl: 'http://hs.test', allowInsecure: true, fetch: f })]) {
     const f = fakeFetch({});

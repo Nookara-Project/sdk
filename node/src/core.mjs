@@ -174,6 +174,13 @@ export class Client {
   gift_info(code) { return this.request('GET', `/gifts/${gift_code(code)}`, { auth: !!this.token }); }
   /** redeem it for yourself: the weeks go on top of the Pro you have. { redeemed, weeks, length, applied_to, pro_until } */
   redeem_gift(code) { return this.request('POST', `/gifts/${gift_code(code)}/redeem`); }
+  // Ember server tags (0.9.0)
+  /** the server tag on your profile: { server_tag: { id, sid, home, home_url, tag, icon_url } | null, hidden? }. Picking one: Homeserver.wear_server_tag(sid) */
+  my_server_tag() { return this.request('GET', '/account/server-tag'); }
+  /** stop showing a server tag on your profile */
+  clear_server_tag() { return this.request('DELETE', '/account/server-tag'); }
+  /** the card a tag opens (id = server_tag.id): name, description, banner_url, member_count, categories, joinable, invite_url (only when joinable)... No sign-in */
+  async server_tag_info(id) { return (await this.request('GET', `/ember/server-tags/${encodeURIComponent(String(id))}`, { auth: false }))?.server; }
   async badges_of(username) { return (await this.request('GET', `/badges/user/${encodeURIComponent(username)}`))?.badges || []; }
   async badge_levels() { return (await this.request('GET', '/badges/all', { auth: false }))?.badges || []; }
   // name looks + video backgrounds (0.7.0)
@@ -849,6 +856,10 @@ export class Homeserver {
    *  also have toast, errors: { inputId: text }, ok: false and reset: true */
   bot_answer(interaction, kind = 6, data = {}) { return this.request('POST', `/bot/v1/interactions/${seg(interaction.id)}/${seg(interaction.token)}/callback`, { json: { type: kind, data }, auth: false }); }
   server_limits(sid) { return this.request('GET', `/api/v1/servers/${seg(sid)}/limits`); }
+  /** Manage server: the server's tag, 1-6 letters / digits (capitals, at least one letter), null removes it. Needs a server icon. invalid_tag / tag_needs_icon / tag_revoked */
+  set_server_tag(sid, tag) { return this.request('PATCH', `/api/v1/servers/${seg(sid)}`, { json: { tag: tag || null } }); }
+  /** show this server's tag on your Nookara profile (a member with a Nookara account): { server_tag }. Leaving takes it off */
+  wear_server_tag(sid) { return this.request('POST', `/api/v1/servers/${seg(sid)}/tag/wear`, { json: {} }); }
   tier(sid) { return this.request('GET', `/api/v2/servers/${seg(sid)}/tier`); }
   /** owner: { status: 'pending', pay_request }. 402 nookara_link_required { link_url }: link_payments() first */
   buy_tier(sid, tier) { return this.request('POST', `/api/v2/servers/${seg(sid)}/tier`, { json: { tier } }); }

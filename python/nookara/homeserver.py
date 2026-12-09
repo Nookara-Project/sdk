@@ -22,7 +22,7 @@ import hashlib
 import re
 import secrets
 import time
-from urllib.parse import parse_qs, unquote, urlencode, urlsplit
+from urllib.parse import parse_qs, quote, unquote, urlencode, urlsplit
 
 from ._origin import normalize_origin
 from .client import APIError, Client
@@ -443,6 +443,19 @@ class Homeserver(SocialAPI, Instance):
         """Owner: ask for a pay request for ``tier`` -> ``{status: "pending", pay_request: {approve_url, ...}}``.
         ``402 nookara_link_required {link_url}``: link a Nookara account for payments first (``link_payments``)."""
         return self.post_api_v2_servers_by_sid_tier(sid=sid or self.community_id(), json={'tier': tier})
+
+    def set_server_tag(self, tag, sid=None):
+        """Manage server: the server's tag, 1 to 6 letters or digits (shown in capitals, at least one letter); ``None``
+        or ``''`` removes it. It needs a server icon. Members with a Nookara account can show it on their profile. Raises
+        ``APIError`` with ``invalid_tag``, ``tag_needs_icon`` or ``tag_revoked`` (Nookara's staff took the server's tags
+        away). Returns the server, with ``tag`` and ``tag_active``."""
+        return self.request('PATCH', '/api/v1/servers/' + quote(str(sid or self.community_id()), safe=''), json={'tag': tag or None})
+
+    def wear_server_tag(self, sid=None):
+        """Show this server's tag on your Nookara profile (you must be a member, with a Nookara account). The homeserver
+        checks that and tells Nookara: ``{server_tag: {id, sid, home, home_url, tag, icon_url}}``. Leaving the server takes it
+        off. ``Client.clear_server_tag()`` takes it off yourself."""
+        return self.request('POST', '/api/v1/servers/' + quote(str(sid or self.community_id()), safe='') + '/tag/wear', json={})
 
     def server_requests(self):
         """Your server requests (creation mode ``request``): ``{requests, request_url}``."""

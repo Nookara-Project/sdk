@@ -753,6 +753,16 @@ input has a strict JSON Schema and not every privileged operation is tested live
 server remains authoritative. Internal bridge/payment integration credentials and
 deployment callbacks are not public client APIs.
 
+## Changes in 0.17.0
+
+- Ember server tags. A server can pick 1 to 6 letters or digits (`Homeserver.set_server_tag(tag, sid)`, Manage server, needs
+  a server icon); its members with a Nookara account show it on their profile with `Homeserver.wear_server_tag(sid)` (the
+  homeserver checks the membership; leaving takes it off). Profiles, message authors and `user_update` carry
+  `server_tag: {id, sid, home, home_url, tag, icon_url}`. `Client.my_server_tag()`, `Client.clear_server_tag()`, and
+  `Client.server_tag_info(id)` (no sign-in) for the card a tag opens: name, description, banner, member count, categories,
+  and `invite_url` when anyone may join. Routes: `GET`/`DELETE /account/server-tag`, `GET /ember/server-tags/:id`,
+  `PATCH /api/v1/servers/:sid {tag}`, `POST /api/v1/servers/:sid/tag/wear`.
+
 ## Changes in 0.16.0
 
 - Nookara Pro gifts. `buy_gift(weeks)` buys a gift of 1 to 520 weeks with credits (50 a week) and returns

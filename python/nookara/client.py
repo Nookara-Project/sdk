@@ -799,6 +799,25 @@ class Client(SocialAPI, Endpoints):
         ``already_redeemed_by_you``, ``gift_revoked``, ``lasting_pro`` (your Pro never ends) or ``not_found``."""
         return self.post_gifts_by_code_redeem(code=gift_code(code))
 
+    # Ember server tags (0.17.0)
+    def my_server_tag(self):
+        """The server tag on your profile: ``{server_tag: {id, sid, home, home_url, tag, icon_url} | None}``, plus
+        ``hidden: {id, reason, tag, name}`` when the one you picked doesn't show any more (``reason`` ``revoked``: Nookara's
+        staff took that server's tags away; ``removed``: the server has no tag now). Picking one goes through the server's
+        homeserver, which checks you're a member: ``Homeserver.wear_server_tag(sid)``."""
+        return self.request('GET', '/account/server-tag')
+
+    def clear_server_tag(self):
+        """Stop showing a server tag on your profile."""
+        return self.request('DELETE', '/account/server-tag')
+
+    def server_tag_info(self, tag_id):
+        """The card a server tag opens (``tag_id`` is ``server_tag['id']``): ``{id, sid, home, home_url, tag, icon_url, name,
+        description, banner_url, member_count, categories, listed, joins_open, joinable, invite_url, address, slug}``.
+        ``invite_url`` only when ``joinable`` (on Discover or open joining). No sign-in needed. ``not_found`` when it
+        doesn't show."""
+        return (self.request('GET', '/ember/server-tags/' + quote(str(tag_id), safe=''), auth=False) or {}).get('server')
+
     def games_of(self, username):
         """The games someone played outside Hyperfocus and shows: ``[{id, name, icon, seconds, first_played, last_played}]``
         (``other_games`` of ``GET /hyperfocus/profile/:username``, which also has their Hyperfocus games). No sign-in needed."""

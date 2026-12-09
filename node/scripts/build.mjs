@@ -141,6 +141,9 @@ export type NameEffect = 'shimmer' | 'wave' | 'glow' | 'bounce' | 'slide';
 export interface VideoBg { url: string; poster: string | null; locked?: boolean }
 export interface Cosmetics { name_font: NameFont | null; name_effect: NameEffect | null; color_gradient: ColorGradient | null; video_bg: VideoBg | null; pro: boolean }
 export interface CosmeticsCatalog { fonts: { id: string; name: string; file: string; scale: number; weight: number }[]; effects: NameEffect[]; gradient: { max_stops: number; pro: boolean }; video_bg: { pro: boolean; max_seconds: number; max_upload_bytes: number; max_height: number } }
+/** Ember server tags (0.9.0): on profiles, authors and user_update while it shows */
+export interface ServerTag { id: string; sid: string; home: string | null; home_url: string | null; tag: string; icon_url: string }
+export interface ServerTagCard extends ServerTag { name: string; description: string; banner_url: string | null; member_count: number; categories: string[]; listed: boolean; joins_open: boolean; joinable: boolean; invite_url: string | null; address: string | null; slug: string | null }
 /** Nookara Pro gifts (0.8.0) */
 export type GiftStatus = 'active' | 'redeemed' | 'revoked' | 'refunded';
 export interface ProGift { id: number; code: string; link: string; ember_link: string; weeks: number; length: string; status: GiftStatus; source: 'credits' | 'staff'; price: number; created_at: any; redeemed_by: { id: number; username: string | null } | null; redeemed_at: any; pro_until: any; ended_at: any }
@@ -315,6 +318,10 @@ export class Homeserver {
   bot_edit(channelId: string, messageId: string, changes: Record<string, unknown>): Promise<any>;
   bot_answer(interaction: { id: string; token: string }, kind?: number, data?: { toast?: any; errors?: Record<string, string>; ok?: boolean; reset?: boolean; ui?: Part[] | null; [k: string]: any }): Promise<any>;
   server_limits(sid: string): Promise<any>;
+  /** Manage server: 1-6 letters / digits, null removes it (needs a server icon) */
+  set_server_tag(sid: string, tag: string | null): Promise<any>;
+  /** show this server's tag on your Nookara profile */
+  wear_server_tag(sid: string): Promise<{ server_tag: ServerTag }>;
   tier(sid: string): Promise<any>;
   buy_tier(sid: string, tier: string): Promise<any>;
   server_requests(): Promise<any>;
@@ -450,6 +457,11 @@ export class Client {
   cosmetics_catalog(): Promise<CosmeticsCatalog>;
   /** your name look; without Pro the gradient and video come with locked: true */
   my_cosmetics(): Promise<Cosmetics>;
+  /** Ember server tags (0.9.0): the one on your profile (picking one: Homeserver.wear_server_tag) */
+  my_server_tag(): Promise<{ server_tag: ServerTag | null; hidden?: { id: string; reason: 'revoked' | 'removed'; tag: string | null; name: string | null } }>;
+  clear_server_tag(): Promise<any>;
+  /** the card a tag opens; no sign-in */
+  server_tag_info(id: string): Promise<ServerTagCard>;
   /** any of name_font (a catalog name), name_effect, color_gradient ({ angle, stops }, Pro); null clears */
   set_cosmetics(changes: { name_font?: string | null; name_effect?: NameEffect | null; color_gradient?: { angle?: number; stops: string[] } | null }): Promise<Cosmetics & { success: true }>;
   set_name_font(name: string | null): Promise<Cosmetics & { success: true }>;

@@ -217,6 +217,10 @@ The Python SDK also has sign-in helpers, the full user websocket and the bot gat
 
 Guide: https://nookara.cc/guides/node-sdk. Every route: https://nookara.cc/guides/velora-api
 
+## Changes in 0.9.0
+
+- Ember server tags: `Homeserver.set_server_tag(sid, tag)` (Manage server, 1-6 letters / digits, needs a server icon, `null` removes it) and `Homeserver.wear_server_tag(sid)` (a member with a Nookara account shows it on their profile; leaving takes it off). Profiles, authors and `user_update` carry `server_tag: { id, sid, home, home_url, tag, icon_url }`. `Client.my_server_tag()`, `Client.clear_server_tag()`, `Client.server_tag_info(id)` (no sign-in): the card a tag opens, with `invite_url` only when anyone may join.
+
 ## Changes in 0.8.0
 
 - Nookara Pro gifts: `buy_gift(weeks)` buys a gift of 1 to 520 weeks with credits (50 a week) and gives `{ gift, cost }`; send `gift.link` (`https://nookara.cc/gift/<code>`) to anyone. `my_gifts()` is your inventory (`status`: `active`, `redeemed`, `revoked`, `refunded`, and who redeemed it), `gift_info(code)` is what a link shows, `redeem_gift(code)` redeems one for yourself, adding the weeks on top of the Pro you have. `gift_price()` needs no sign-in. `gift_code(link)` pulls the code out of a link. Buying and redeeming only work with tokens from the website or Nookara's own apps (`own_clients_only` otherwise). Paying with money is coming later.

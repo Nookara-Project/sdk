@@ -329,6 +329,27 @@ class ProfileFieldTests(Base):
             with self.assertRaises(ValueError):
                 gift_code(bad)
 
+    def test_server_tags(self):
+        nk = Client('T', base_url=self.url, allow_insecure=True)
+        tag = {'id': 'abc:s1', 'sid': 's1', 'home': 'nookara.cc', 'tag': 'NK', 'icon_url': 'https://x/i.png'}
+        Handler.responses = {
+            ('GET', '/account/server-tag'): (200, {'server_tag': tag}),
+            ('DELETE', '/account/server-tag'): (200, {'success': True, 'server_tag': None}),
+            ('GET', '/ember/server-tags/abc%3As1'): (200, {'server': {**tag, 'name': 'Nook', 'joinable': True}}),
+            ('PATCH', '/api/v1/servers/s1'): (200, {'server': {'tag': 'NK', 'tag_active': True}}),
+            ('POST', '/api/v1/servers/s1/tag/wear'): (200, {'server_tag': tag}),
+        }
+        self.assertEqual(nk.my_server_tag()['server_tag']['tag'], 'NK')
+        nk.clear_server_tag()
+        self.assertEqual(Handler.seen[-1][:2], ('DELETE', '/account/server-tag'))
+        self.assertEqual(nk.server_tag_info('abc:s1')['name'], 'Nook')
+        hs = Homeserver(self.url, 'T', allow_insecure=True)
+        hs.set_server_tag('nk', sid='s1')
+        self.assertEqual(json.loads(Handler.seen[-1][3]), {'tag': 'nk'})
+        hs.set_server_tag('', sid='s1')
+        self.assertEqual(json.loads(Handler.seen[-1][3]), {'tag': None})
+        self.assertEqual(hs.wear_server_tag('s1')['server_tag']['sid'], 's1')
+
     def test_played_games(self):
         nk = Client('T', base_url=self.url, allow_insecure=True)
         Handler.responses = {('GET', '/hyperfocus/profile/nat'): (200, {'other_games': [{'id': 'x', 'seconds': 60}]})}
