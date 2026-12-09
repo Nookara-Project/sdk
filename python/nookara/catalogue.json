@@ -17990,6 +17990,125 @@
       "captcha": false,
       "source": "routes/ember-services.js:181",
       "legacy": false
+    },
+    {
+      "operationId": "get_gifts_price",
+      "group": "account",
+      "method": "GET",
+      "path": "/gifts/price",
+      "auth": "none",
+      "scopes": [],
+      "params": [],
+      "query": [],
+      "body": [],
+      "files": [],
+      "errors": [],
+      "notes": "Nookara Pro gifts: what a week costs in credits (price_per_week), the most weeks one gift can hold (max_weeks) and how you can pay ({credits: true, money: \"coming_soon\"}).",
+      "staffOnly": false,
+      "captcha": false,
+      "legacy": false
+    },
+    {
+      "operationId": "get_gifts_mine",
+      "group": "account",
+      "method": "GET",
+      "path": "/gifts/mine",
+      "auth": "bearer",
+      "scopes": [],
+      "params": [],
+      "query": [],
+      "body": [],
+      "files": [],
+      "errors": [
+        "own_clients_only"
+      ],
+      "notes": "Your gift inventory: {gifts: [{id, code, link, ember_link, weeks, length, status: active|redeemed|revoked|refunded, source: credits|staff, price, created_at, redeemed_by: {id, username} | null, redeemed_at, pro_until, ended_at}], price_per_week, max_weeks}. The website and Nookara apps only.",
+      "staffOnly": false,
+      "captcha": false,
+      "legacy": false
+    },
+    {
+      "operationId": "post_gifts",
+      "group": "account",
+      "method": "POST",
+      "path": "/gifts",
+      "auth": "bearer",
+      "scopes": [
+        "CURRENCY_PAY"
+      ],
+      "params": [],
+      "query": [],
+      "body": [
+        "pay",
+        "weeks"
+      ],
+      "files": [],
+      "errors": [
+        "insufficient_balance",
+        "invalid_weeks",
+        "own_clients_only",
+        "payment_coming_soon",
+        "too_many_weeks",
+        "user_banned"
+      ],
+      "notes": "Buy a Nookara Pro gift of any number of weeks (1 to 520) with credits (50 a week). It goes into your gift inventory with its own link, https://nookara.cc/gift/<code>. Returns {gift, cost}. The website and Nookara apps only.",
+      "staffOnly": false,
+      "captcha": false,
+      "legacy": false
+    },
+    {
+      "operationId": "get_gifts_by_code",
+      "group": "account",
+      "method": "GET",
+      "path": "/gifts/:code",
+      "auth": "none",
+      "scopes": [],
+      "params": [
+        {
+          "name": "code",
+          "optional": false
+        }
+      ],
+      "query": [],
+      "body": [],
+      "files": [],
+      "errors": [
+        "not_found"
+      ],
+      "notes": "What a gift link shows: {code, link, weeks, length, from: {username, pfp_url}, status: active|redeemed|revoked, mine, redeemed_by_you}, plus gift (the inventory view) for its owner. No sign-in needed.",
+      "staffOnly": false,
+      "captcha": false,
+      "legacy": false
+    },
+    {
+      "operationId": "post_gifts_by_code_redeem",
+      "group": "account",
+      "method": "POST",
+      "path": "/gifts/:code/redeem",
+      "auth": "bearer",
+      "scopes": [],
+      "params": [
+        {
+          "name": "code",
+          "optional": false
+        }
+      ],
+      "query": [],
+      "body": [],
+      "files": [],
+      "errors": [
+        "already_redeemed",
+        "already_redeemed_by_you",
+        "gift_revoked",
+        "lasting_pro",
+        "not_found",
+        "own_clients_only",
+        "user_banned"
+      ],
+      "notes": "Redeem a gift for yourself. The weeks are added on top of the Pro you have (Pro with credits, or dated Pro from Ko-fi or staff); Pro that never ends is refused (lasting_pro) and the gift stays valid. Each gift can be redeemed once. Returns {redeemed, weeks, length, applied_to: new|credits|dated, pro_until}. The website and Nookara apps only.",
+      "staffOnly": false,
+      "captcha": false,
+      "legacy": false
     }
   ],
   "clientEvents": [

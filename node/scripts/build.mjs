@@ -13,7 +13,7 @@ const core = fs.readFileSync(path.join(root, 'src/core.mjs'), 'utf8').replace('_
 
 fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
 fs.writeFileSync(path.join(root, 'dist/index.mjs'), head + core);
-const names = ['APIError', 'ScopeError', 'TransportError', 'Client', 'EmberPlugin', 'PluginError', 'ActivitySocket', 'startAppLinkLogin', 'shown_name', 'personal_sticker_text', 'parse_personal_sticker', 'scope_mask', 'scope_names', 'has_scope', 'SCOPES', 'ROUTES', 'VERSION', 'ember_permission_mask', 'ember_permission_names', 'has_ember_permission', 'EMBER_PERMISSIONS', 'EMBER_PERMISSION_LABELS', 'EMBER_ALL_PERMISSIONS', 'EMBER_CHANNEL_PERMISSIONS', 'EMBER_EVERYONE_DEFAULT', 'mention', 'channel_mention', 'role_mention', 'parse_mentions', 'mentions_user', 'plain_text', 'message_link', 'parse_message_link', 'Homeserver', 'nookara_id', 'is_nookara_account', 'parse_address', 'format_address', 'invite_link', 'parse_invite_link', 'pkce_pair', 'discover_homeserver', 'EMBER_MEMBER_DEFAULT', 'CHANNEL_PERMISSION_NAMES', 'ROLE_PERMISSION_NAMES', 'channel_permission_names', 'role_permission_names', 'permission_bits', 'base_permissions', 'channel_permissions', 'can_view_channel', 'effective_channel_permissions', 'EMBER_PERMISSION_EVENTS', 'EMBER_PERMISSION_ERRORS', 'is_earlier_reply'];
+const names = ['APIError', 'ScopeError', 'TransportError', 'Client', 'EmberPlugin', 'PluginError', 'ActivitySocket', 'startAppLinkLogin', 'shown_name', 'gift_code', 'personal_sticker_text', 'parse_personal_sticker', 'scope_mask', 'scope_names', 'has_scope', 'SCOPES', 'ROUTES', 'VERSION', 'ember_permission_mask', 'ember_permission_names', 'has_ember_permission', 'EMBER_PERMISSIONS', 'EMBER_PERMISSION_LABELS', 'EMBER_ALL_PERMISSIONS', 'EMBER_CHANNEL_PERMISSIONS', 'EMBER_EVERYONE_DEFAULT', 'mention', 'channel_mention', 'role_mention', 'parse_mentions', 'mentions_user', 'plain_text', 'message_link', 'parse_message_link', 'Homeserver', 'nookara_id', 'is_nookara_account', 'parse_address', 'format_address', 'invite_link', 'parse_invite_link', 'pkce_pair', 'discover_homeserver', 'EMBER_MEMBER_DEFAULT', 'CHANNEL_PERMISSION_NAMES', 'ROLE_PERMISSION_NAMES', 'channel_permission_names', 'role_permission_names', 'permission_bits', 'base_permissions', 'channel_permissions', 'can_view_channel', 'effective_channel_permissions', 'EMBER_PERMISSION_EVENTS', 'EMBER_PERMISSION_ERRORS', 'is_earlier_reply'];
 const cjs = (head + core).replace(/^export \{[^\n]*\n/m, '').replace(/^export (class|const|async function) /gm, '$1 ') + `module.exports = { ${names.join(', ')} };\n`;
 fs.writeFileSync(path.join(root, 'dist/index.cjs'), cjs);
 
@@ -51,6 +51,8 @@ export function personal_sticker_text(sticker: { url: string; name: string; send
 /** { sid, name, url, animated } when a message's whole text is a personal sticker, else null */
 export function parse_personal_sticker(text: string | null | undefined): { sid: string; name: string; url: string; animated: boolean } | null;
 export function shown_name(user: { username?: string; display_name?: string | null } | null | undefined): string;
+/** the code of a Nookara Pro gift from its link (nookara.cc/gift/<code>, ember.nookara.cc/gift/<code>, #/gift/<code>) or the bare code; throws TypeError otherwise */
+export function gift_code(linkOrCode: string): string;
 export function scope_mask(...names: string[]): number;
 export function scope_names(mask: number): string[];
 export function has_scope(mask: number, name: string): boolean;
@@ -139,6 +141,10 @@ export type NameEffect = 'shimmer' | 'wave' | 'glow' | 'bounce' | 'slide';
 export interface VideoBg { url: string; poster: string | null; locked?: boolean }
 export interface Cosmetics { name_font: NameFont | null; name_effect: NameEffect | null; color_gradient: ColorGradient | null; video_bg: VideoBg | null; pro: boolean }
 export interface CosmeticsCatalog { fonts: { id: string; name: string; file: string; scale: number; weight: number }[]; effects: NameEffect[]; gradient: { max_stops: number; pro: boolean }; video_bg: { pro: boolean; max_seconds: number; max_upload_bytes: number; max_height: number } }
+/** Nookara Pro gifts (0.8.0) */
+export type GiftStatus = 'active' | 'redeemed' | 'revoked' | 'refunded';
+export interface ProGift { id: number; code: string; link: string; ember_link: string; weeks: number; length: string; status: GiftStatus; source: 'credits' | 'staff'; price: number; created_at: any; redeemed_by: { id: number; username: string | null } | null; redeemed_at: any; pro_until: any; ended_at: any }
+export interface GiftInfo { code: string; link: string; weeks: number; length: string; from: { username: string; pfp_url: string | null } | null; status: 'active' | 'redeemed' | 'revoked'; mine: boolean; redeemed_by_you: boolean; gift?: ProGift }
 /** a game played outside Hyperfocus; seconds is the time played */
 export interface PlayedGame { id: string; name: string; icon: string | null; seconds: number; first_played: any; last_played: any; hidden?: boolean }
 export interface HomeserverOptions { accessToken?: string | null; refreshToken?: string | null; botToken?: string | null; clientId?: string; onTokens?: (tokens: HomeserverTokens) => void; allowInsecure?: boolean; timeout?: number; fetch?: typeof fetch; discovery?: any }
@@ -428,6 +434,16 @@ export class Client {
   forget_played_game(id: string): Promise<any>;
   forget_played_games(): Promise<any>;
   save_played_games(on?: boolean): Promise<any>;
+  /** Nookara Pro gifts: what a week costs, the most weeks, how you can pay (money is coming soon). No sign-in */
+  gift_price(): Promise<{ price_per_week: number; max_weeks: number; pay: { credits: true; money: 'coming_soon' } }>;
+  /** your gift inventory (the website and Nookara's own apps only) */
+  my_gifts(): Promise<ProGift[]>;
+  /** buy a gift of 1 to 520 weeks with credits; send gift.link to anyone */
+  buy_gift(weeks: number): Promise<{ gift: ProGift; cost: number }>;
+  /** what a gift link shows (the code or the whole link) */
+  gift_info(code: string): Promise<GiftInfo>;
+  /** redeem it for yourself: the weeks go on top of the Pro you have */
+  redeem_gift(code: string): Promise<{ redeemed: true; weeks: number; length: string; applied_to: 'new' | 'credits' | 'dated'; pro_until: string }>;
   /** the games someone shows, no sign-in needed */
   games_of(username: string): Promise<PlayedGame[]>;
   /** the fonts, animations and limits there are (no sign-in) */

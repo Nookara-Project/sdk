@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import http from 'node:http';
 import { createRequire } from 'node:module';
 import { createHash, createPublicKey, verify } from 'node:crypto';
-import { EmberPlugin, PluginError, ActivitySocket, startAppLinkLogin, shown_name, personal_sticker_text, parse_personal_sticker, Client, APIError, ScopeError, TransportError, ROUTES, SCOPES, scope_mask, scope_names, has_scope, VERSION, ember_permission_mask, ember_permission_names, has_ember_permission, EMBER_PERMISSIONS, EMBER_ALL_PERMISSIONS, mention, channel_mention, role_mention, parse_mentions, mentions_user, plain_text, message_link, parse_message_link, Homeserver, nookara_id, is_nookara_account, parse_address, format_address, invite_link, parse_invite_link, pkce_pair, EMBER_EVERYONE_DEFAULT, EMBER_MEMBER_DEFAULT, CHANNEL_PERMISSION_NAMES, ROLE_PERMISSION_NAMES, channel_permission_names, role_permission_names, permission_bits, base_permissions, channel_permissions, can_view_channel, effective_channel_permissions, EMBER_PERMISSION_EVENTS, EMBER_PERMISSION_ERRORS, is_earlier_reply } from '../dist/index.mjs';
+import { EmberPlugin, PluginError, ActivitySocket, startAppLinkLogin, shown_name, gift_code, personal_sticker_text, parse_personal_sticker, Client, APIError, ScopeError, TransportError, ROUTES, SCOPES, scope_mask, scope_names, has_scope, VERSION, ember_permission_mask, ember_permission_names, has_ember_permission, EMBER_PERMISSIONS, EMBER_ALL_PERMISSIONS, mention, channel_mention, role_mention, parse_mentions, mentions_user, plain_text, message_link, parse_message_link, Homeserver, nookara_id, is_nookara_account, parse_address, format_address, invite_link, parse_invite_link, pkce_pair, EMBER_EVERYONE_DEFAULT, EMBER_MEMBER_DEFAULT, CHANNEL_PERMISSION_NAMES, ROLE_PERMISSION_NAMES, channel_permission_names, role_permission_names, permission_bits, base_permissions, channel_permissions, can_view_channel, effective_channel_permissions, EMBER_PERMISSION_EVENTS, EMBER_PERMISSION_ERRORS, is_earlier_reply } from '../dist/index.mjs';
 
 let server, base, last;
 const STK = { sid: 's0123456789', name: 'wave', animated: false, url: 'https://nookara.cc/uploads/stickers/s0123456789.png', send: 'https://nookara.cc/uploads/stickers/s0123456789.png#wave', created_at: 1 };
@@ -474,6 +474,28 @@ test('name looks and video backgrounds', async () => {
   assert.equal(f.calls.at(-1).path, '/media/video-bg');
   await nk.remove_video_bg();
   assert.equal(f.calls.at(-1).method, 'DELETE');
+});
+
+test('nookara pro gifts', async () => {
+  const code = 'AbCdEfGhJkMnPqRs';
+  const f = fakeFetch({
+    'GET /gifts/price': [200, { price_per_week: 50, max_weeks: 520, pay: { credits: true, money: 'coming_soon' } }],
+    'GET /gifts/mine': [200, { gifts: [{ code, status: 'active' }] }],
+    'POST /gifts': [200, { gift: { code }, cost: 200 }],
+    [`GET /gifts/${code}`]: [200, { code, status: 'active', from: { username: 'nat' } }],
+    [`POST /gifts/${code}/redeem`]: [200, { redeemed: true, applied_to: 'dated' }],
+  });
+  const nk = new Client('T', { baseUrl: 'http://nk.test', allowInsecure: true, fetch: f });
+  assert.equal((await nk.gift_price()).price_per_week, 50);
+  assert.equal(f.calls.at(-1).auth, null);
+  assert.equal((await nk.my_gifts())[0].status, 'active');
+  assert.equal((await nk.buy_gift(4)).cost, 200);
+  assert.deepEqual(f.calls.at(-1).body, { weeks: 4, pay: 'credits' });
+  assert.equal((await nk.gift_info(`https://nookara.cc/gift/${code}`)).from.username, 'nat');
+  assert.equal((await nk.redeem_gift(`https://ember.nookara.cc/#/gift/${code}`)).applied_to, 'dated');
+  assert.equal(f.calls.at(-1).path, `/gifts/${code}/redeem`);
+  assert.equal(gift_code(`https://ember.nookara.cc/gift/${code}/`), code);
+  for (const bad of [`https://evil.cc/gift/${code}`, 'short', `https://nookara.cc/gift/${code}x`, '']) assert.throws(() => gift_code(bad), TypeError);
 });
 
 test('social api on Homeserver and Client, admin and account routes', async () => {

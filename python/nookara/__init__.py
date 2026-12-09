@@ -10,7 +10,7 @@ from .botpayments import (BotClient, BuyerError, InvalidBotToken, InvalidPayment
                           PaymentTimeout, is_paid)
 from .botdms import DM_REFUSALS, DMRefused, dm_channel_id, dm_user_id, is_dm_event
 from .botprogram import BotProgram
-from .client import APIError, AppLinkLogin, Client, ScopeError, TransportError, login, login_app, shown_name, start_app_link_login
+from .client import APIError, AppLinkLogin, Client, ScopeError, TransportError, gift_code, login, login_app, shown_name, start_app_link_login
 from .e2ee import EncryptedDMs, KeyChanged
 from .instance import Instance, execute_webhook, make_alias
 from .instance_gateway import BotGateway, InstanceGateway
@@ -29,7 +29,7 @@ from .mentions import (channel_mention, mention, mentions_user, message_link, pa
 from .signing import Signer, verify_message
 
 __all__ = ["EmberPlugin", "PluginError", "plugin_identity", "EncryptedDMs", "KeyChanged", "APIError", "ScopeError", "Client", "TransportError", "RealtimeClient", "GAME_EVENT_TYPES", "NOTIFICATION_EVENT_TYPES",
-           "login", "login_app", "start_app_link_login", "AppLinkLogin", "shown_name",
+           "login", "login_app", "start_app_link_login", "AppLinkLogin", "shown_name", "gift_code",
            "BotClient", "PaymentError", "InvalidBotToken", "MerchantUnavailable", "InvalidPaymentRequest", "BuyerError",
            "OrderConflict", "PaymentInProgress", "NotCancellable", "PaymentNotFound", "PaymentRateLimited", "PaymentTimeout",
            "is_paid", "Instance", "InstanceGateway", "BotGateway", "Ember", "BotProgram", "Signer", "verify_message",

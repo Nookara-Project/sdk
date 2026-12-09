@@ -163,6 +163,17 @@ export class Client {
     if (ids == null) ids = ((await this.whats_new())?.entries || []).map(e => e.id);
     return this.request('POST', '/account/whats-new/seen', { json: { ids: [...ids] } });
   }
+  // Nookara Pro gifts (0.8.0)
+  /** { price_per_week, max_weeks, pay: { credits: true, money: 'coming_soon' } }. No sign-in needed */
+  gift_price() { return this.request('GET', '/gifts/price', { auth: false }); }
+  /** your gift inventory, newest first (the website and Nookara's own apps only) */
+  async my_gifts() { return (await this.request('GET', '/gifts/mine'))?.gifts || []; }
+  /** buy a gift of `weeks` weeks (1 to 520) with credits: { gift, cost }. Paying with money is not there yet */
+  buy_gift(weeks) { return this.request('POST', '/gifts', { json: { weeks: Number(weeks), pay: 'credits' } }); }
+  /** what a gift link shows; the code or the whole link. Works signed out too */
+  gift_info(code) { return this.request('GET', `/gifts/${gift_code(code)}`, { auth: !!this.token }); }
+  /** redeem it for yourself: the weeks go on top of the Pro you have. { redeemed, weeks, length, applied_to, pro_until } */
+  redeem_gift(code) { return this.request('POST', `/gifts/${gift_code(code)}/redeem`); }
   async badges_of(username) { return (await this.request('GET', `/badges/user/${encodeURIComponent(username)}`))?.badges || []; }
   async badge_levels() { return (await this.request('GET', '/badges/all', { auth: false }))?.badges || []; }
   // name looks + video backgrounds (0.7.0)
@@ -237,6 +248,13 @@ export async function startAppLinkLogin(appId, link, { baseUrl = BASE_URL, allow
 
 /** the name to show for a person: display_name when they have one, else username (profiles, /account/me's account, Ember members) */
 export const shown_name = user => String(user?.display_name || '').trim() || user?.username || '';
+// the code of a Nookara Pro gift, from https://nookara.cc/gift/<code>, https://ember.nookara.cc/gift/<code>, .../#/gift/<code> or the bare code
+const GIFT_RE = /^(?:https:\/\/(?:www\.|ember\.)?nookara\.cc\/(?:gift\/|(?:chat)?#\/gift\/))?([A-Za-z0-9]{16})\/?$/;
+export const gift_code = linkOrCode => {
+  const m = GIFT_RE.exec(String(linkOrCode ?? '').trim());
+  if (!m) throw new TypeError('not a Nookara Pro gift link or code');
+  return m[1];
+};
 // multipart fields for an emoji/sticker upload: name, and from (where a copied picture came from: its clone lock is checked)
 const uploadFields = (name, source) => ({ ...(name ? { name } : {}), ...(source ? { from: source } : {}) });
 // SHA-256 (hex) of bytes: a Uint8Array / ArrayBuffer / Buffer / Blob

@@ -305,6 +305,30 @@ class ProfileFieldTests(Base):
         nk.remove_video_bg()
         self.assertEqual(Handler.seen[-1][:2], ('DELETE', '/media/video-bg'))
 
+    def test_pro_gifts(self):
+        from nookara import gift_code
+        nk = Client('T', base_url=self.url, allow_insecure=True)
+        code = 'AbCdEfGhJkMnPqRs'
+        Handler.responses = {
+            ('GET', '/gifts/price'): (200, {'price_per_week': 50, 'max_weeks': 520, 'pay': {'credits': True, 'money': 'coming_soon'}}),
+            ('GET', '/gifts/mine'): (200, {'gifts': [{'code': code, 'status': 'active'}]}),
+            ('POST', '/gifts'): (200, {'gift': {'code': code}, 'cost': 200}),
+            ('GET', '/gifts/' + code): (200, {'code': code, 'status': 'active', 'from': {'username': 'nat'}}),
+            ('POST', '/gifts/' + code + '/redeem'): (200, {'redeemed': True, 'applied_to': 'credits'}),
+        }
+        self.assertEqual(nk.gift_price()['price_per_week'], 50)
+        self.assertEqual(nk.my_gifts()[0]['status'], 'active')
+        self.assertEqual(nk.buy_gift(4)['cost'], 200)
+        self.assertEqual(json.loads(Handler.seen[-1][3]), {'weeks': 4, 'pay': 'credits'})
+        self.assertEqual(nk.gift_info('https://nookara.cc/gift/' + code)['from']['username'], 'nat')
+        self.assertEqual(nk.redeem_gift('https://ember.nookara.cc/#/gift/' + code)['applied_to'], 'credits')
+        self.assertEqual(Handler.seen[-1][:2], ('POST', '/gifts/' + code + '/redeem'))
+        self.assertEqual(gift_code(code), code)
+        self.assertEqual(gift_code('https://ember.nookara.cc/gift/' + code + '/'), code)
+        for bad in ('https://evil.cc/gift/' + code, 'short', 'https://nookara.cc/gift/' + code + 'x', ''):
+            with self.assertRaises(ValueError):
+                gift_code(bad)
+
     def test_played_games(self):
         nk = Client('T', base_url=self.url, allow_insecure=True)
         Handler.responses = {('GET', '/hyperfocus/profile/nat'): (200, {'other_games': [{'id': 'x', 'seconds': 60}]})}

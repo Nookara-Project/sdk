@@ -462,6 +462,26 @@ class Endpoints:
         """POST /account/whats-new/seen. See the API reference for scopes and payloads."""
         return self.call('post_account_whats_new_seen', query=query, json=json, data=data, files=files, raw=raw)
 
+    def get_gifts_price(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """GET /gifts/price. See the API reference for scopes and payloads."""
+        return self.call('get_gifts_price', query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_gifts_mine(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """GET /gifts/mine. See the API reference for scopes and payloads."""
+        return self.call('get_gifts_mine', query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_gifts(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """POST /gifts. See the API reference for scopes and payloads."""
+        return self.call('post_gifts', query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_gifts_by_code(self, *, code, query=None, json=None, data=None, files=None, raw=False):
+        """GET /gifts/:code. See the API reference for scopes and payloads."""
+        return self.call('get_gifts_by_code', code=code, query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_gifts_by_code_redeem(self, *, code, query=None, json=None, data=None, files=None, raw=False):
+        """POST /gifts/:code/redeem. See the API reference for scopes and payloads."""
+        return self.call('post_gifts_by_code_redeem', code=code, query=query, json=json, data=data, files=files, raw=raw)
+
     def get_account_cosmetics_catalog(self, *, query=None, json=None, data=None, files=None, raw=False):
         """GET /account/cosmetics/catalog. See the API reference for scopes and payloads."""
         return self.call('get_account_cosmetics_catalog', query=query, json=json, data=data, files=files, raw=raw)

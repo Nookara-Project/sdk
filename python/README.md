@@ -753,6 +753,16 @@ input has a strict JSON Schema and not every privileged operation is tested live
 server remains authoritative. Internal bridge/payment integration credentials and
 deployment callbacks are not public client APIs.
 
+## Changes in 0.16.0
+
+- Nookara Pro gifts. `buy_gift(weeks)` buys a gift of 1 to 520 weeks with credits (50 a week) and returns
+  `{gift, cost}`; send `gift['link']` (`https://nookara.cc/gift/<code>`) to anyone. `my_gifts()` is your inventory
+  (`status`: `active`, `redeemed`, `revoked`, `refunded`, with who redeemed it and when), `gift_info(code)` is what a link
+  shows, `redeem_gift(code)` redeems one for yourself (the weeks go on top of the Pro you have; Pro that never ends gives
+  `lasting_pro`). `gift_price()` needs no sign-in, and `gift_code(link)` pulls the code out of a link. Buying and redeeming
+  only work with tokens from the website or Nookara's own apps (`own_clients_only`). Paying with money comes later.
+  Routes: `GET /gifts/price`, `GET /gifts/mine`, `POST /gifts`, `GET /gifts/:code`, `POST /gifts/:code/redeem`.
+
 ## Changes in 0.15.0
 
 - Name looks. Everyone can pick a username font (24, `name_font: {name, file}`, the file on cdn.nookara.cc) and a hover

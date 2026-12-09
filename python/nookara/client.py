@@ -771,6 +771,34 @@ class Client(SocialAPI, Endpoints):
         """Take your video background off (works without Pro too)."""
         return self.delete_media_video_bg()
 
+    # Nookara Pro gifts (0.16.0)
+    def gift_price(self):
+        """``{price_per_week, max_weeks, pay: {credits: True, money: 'coming_soon'}}``. No sign-in needed."""
+        return self.get_gifts_price()
+
+    def my_gifts(self):
+        """Your gift inventory, newest first: ``[{id, code, link, weeks, length, status, source, price, created_at,
+        redeemed_by: {id, username} | None, redeemed_at, pro_until}]``. ``status`` is ``active`` (not redeemed yet),
+        ``redeemed``, ``revoked`` or ``refunded``. The website and Nookara's own apps only."""
+        return (self.get_gifts_mine() or {}).get('gifts') or []
+
+    def buy_gift(self, weeks):
+        """Buy a Nookara Pro gift of ``weeks`` weeks (1 to 520) with credits (50 a week). It goes into your inventory;
+        send its ``link`` (``https://nookara.cc/gift/<code>``) to anyone. Returns ``{gift, cost}``. Raises ``APIError`` with
+        ``insufficient_balance``, ``invalid_weeks`` or ``too_many_weeks``. Paying with money is not there yet."""
+        return self.post_gifts(json={'weeks': int(weeks), 'pay': 'credits'})
+
+    def gift_info(self, code):
+        """What a gift link shows: ``{code, link, weeks, length, from: {username, pfp_url}, status, mine,
+        redeemed_by_you}``. ``code`` may be the whole link. No sign-in needed."""
+        return self.request('GET', '/gifts/' + gift_code(code))  # (signed in: also mine and redeemed_by_you)
+
+    def redeem_gift(self, code):
+        """Redeem a gift for yourself (``code`` or the whole link). The weeks go on top of the Pro you have. Returns
+        ``{redeemed, weeks, length, applied_to, pro_until}``. Raises ``APIError`` with ``already_redeemed``,
+        ``already_redeemed_by_you``, ``gift_revoked``, ``lasting_pro`` (your Pro never ends) or ``not_found``."""
+        return self.post_gifts_by_code_redeem(code=gift_code(code))
+
     def games_of(self, username):
         """The games someone played outside Hyperfocus and shows: ``[{id, name, icon, seconds, first_played, last_played}]``
         (``other_games`` of ``GET /hyperfocus/profile/:username``, which also has their Hyperfocus games). No sign-in needed."""
@@ -1021,6 +1049,18 @@ class Client(SocialAPI, Endpoints):
 
     def delete_hosting_backup(self, backup_id):
         return self.delete_bonfire_hosting_backups_by_id(id=backup_id)
+
+
+_GIFT_RE = re.compile(r'^(?:https://(?:www\.|ember\.)?nookara\.cc/(?:gift/|(?:chat)?#/gift/))?([A-Za-z0-9]{16})/?$')
+
+
+def gift_code(link_or_code):
+    """The code of a Nookara Pro gift: from ``https://nookara.cc/gift/<code>``, ``https://ember.nookara.cc/gift/<code>``,
+    ``https://ember.nookara.cc/#/gift/<code>`` or the bare 16-character code. Raises ``ValueError`` for anything else."""
+    m = _GIFT_RE.match(str(link_or_code or '').strip())
+    if not m:
+        raise ValueError('not a Nookara Pro gift link or code')
+    return m.group(1)
 
 
 def shown_name(user):

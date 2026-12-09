@@ -217,6 +217,10 @@ The Python SDK also has sign-in helpers, the full user websocket and the bot gat
 
 Guide: https://nookara.cc/guides/node-sdk. Every route: https://nookara.cc/guides/velora-api
 
+## Changes in 0.8.0
+
+- Nookara Pro gifts: `buy_gift(weeks)` buys a gift of 1 to 520 weeks with credits (50 a week) and gives `{ gift, cost }`; send `gift.link` (`https://nookara.cc/gift/<code>`) to anyone. `my_gifts()` is your inventory (`status`: `active`, `redeemed`, `revoked`, `refunded`, and who redeemed it), `gift_info(code)` is what a link shows, `redeem_gift(code)` redeems one for yourself, adding the weeks on top of the Pro you have. `gift_price()` needs no sign-in. `gift_code(link)` pulls the code out of a link. Buying and redeeming only work with tokens from the website or Nookara's own apps (`own_clients_only` otherwise). Paying with money is coming later.
+
 ## Changes in 0.7.0
 
 - Name looks: a username font (`name_font: { name, file }`, 24 to pick from) and a hover animation (`name_effect`) for everyone; a gradient accent (`color_gradient: { angle, stops }`, `color` stays its first colour) and a video background (`video_bg: { url, poster }`) with Nookara Pro. Without Pro the gradient and video aren't sent to anyone; `my_cosmetics()` still has them with `locked: true`.
