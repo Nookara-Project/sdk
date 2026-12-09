@@ -217,6 +217,11 @@ The Python SDK also has sign-in helpers, the full user websocket and the bot gat
 
 Guide: https://nookara.cc/guides/node-sdk. Every route: https://nookara.cc/guides/velora-api
 
+## Changes in 0.7.0
+
+- Name looks: a username font (`name_font: { name, file }`, 24 to pick from) and a hover animation (`name_effect`) for everyone; a gradient accent (`color_gradient: { angle, stops }`, `color` stays its first colour) and a video background (`video_bg: { url, poster }`) with Nookara Pro. Without Pro the gradient and video aren't sent to anyone; `my_cosmetics()` still has them with `locked: true`.
+- `cosmetics_catalog()`, `my_cosmetics()`, `set_cosmetics(changes)`, `set_name_font(name)`, `set_name_effect(effect)`, `set_color_gradient(stops, angle?)`, `upload_video_bg(file)`, `remove_video_bg()`.
+
 ## Changes in 0.6.0
 
 - Evolving badges: account age, Pro streak and credits are one badge each whose level, name and icon change over time. Badge payloads keep `name`, `description` and `icon_url` and add `slug`; the evolving ones add `family`, `level`, `max_level` and `progress` (`{ current, next, unit, next_name }`, `null` at the top level). `badges_of(username)` reads someone's badges and `badge_levels()` lists every badge with the levels of the evolving ones. The old `years_*` and four credit badges are gone.

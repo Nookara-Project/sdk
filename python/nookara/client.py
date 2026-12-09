@@ -723,6 +723,54 @@ class Client(SocialAPI, Endpoints):
         (``at`` = months for account age and Pro streak, credits for credits, ``None`` for the Mogul rule)."""
         return (self.get_badges_all() or {}).get('badges') or []
 
+    # name looks + video backgrounds (0.15.0)
+    def cosmetics_catalog(self):
+        """What can be picked: ``{"fonts": [{id, name, file, scale, weight}], "effects": [...], "gradient": {max_stops, pro},
+        "video_bg": {pro, max_seconds, max_upload_bytes, max_height}}``. ``scale`` is the size against a normal name, so rows
+        stay the same height. No sign-in needed."""
+        return self.get_account_cosmetics_catalog()
+
+    def my_cosmetics(self):
+        """Your name look: ``{name_font: {name, file} | None, name_effect, color_gradient: {angle, stops} | None,
+        video_bg: {url, poster} | None, pro}``. Without Pro the gradient and video carry ``locked: True``: kept, but nobody
+        else sees them until you resubscribe."""
+        return self.get_account_cosmetics()
+
+    def set_cosmetics(self, **changes):
+        """Change any of ``name_font`` (a font name from ``cosmetics_catalog()``), ``name_effect`` (``shimmer``, ``wave``,
+        ``glow``, ``bounce``, ``slide``) and ``color_gradient`` (``{"angle": 90, "stops": ["#rrggbb", ...]}``, 2 to 5 colours,
+        Pro; your ``color`` becomes its first colour). ``None`` clears one. Raises ``APIError`` with ``unknown_font``,
+        ``unknown_effect``, ``invalid_gradient`` or ``pro_only`` (403)."""
+        allowed = {'name_font', 'name_effect', 'color_gradient'}
+        bad = set(changes) - allowed
+        if bad:
+            raise TypeError('unknown cosmetics: ' + ', '.join(sorted(bad)))
+        return self.patch_account_cosmetics(json=changes)
+
+    def set_name_font(self, name):
+        """Your username font (``None`` = the usual one)."""
+        return self.set_cosmetics(name_font=name)
+
+    def set_name_effect(self, effect):
+        """The animation played when someone hovers your name (``None`` = none)."""
+        return self.set_cosmetics(name_effect=effect)
+
+    def set_color_gradient(self, stops, angle=90):
+        """Nookara Pro: your accent colour as a gradient (``stops``: 2 to 5 ``#rrggbb``). ``set_color_gradient(None)`` goes
+        back to a solid colour."""
+        return self.set_cosmetics(color_gradient=None if stops is None else {'angle': angle, 'stops': list(stops)})
+
+    def upload_video_bg(self, file):
+        """Nookara Pro: a video (or GIF, 60 MB at most, a path or ``(name, bytes, mime)``) that plays muted behind your
+        profile. The server keeps the first 15 seconds at up to 720p, without sound. Returns ``{success, url, poster,
+        bytes}``. Raises ``APIError`` with ``pro_only`` (403), ``bad_video``, ``unsupported_type``, ``file_too_large`` (413)
+        or ``busy`` (503: try again in a minute)."""
+        return self.post_media_video_bg(files={'file': file})
+
+    def remove_video_bg(self):
+        """Take your video background off (works without Pro too)."""
+        return self.delete_media_video_bg()
+
     def games_of(self, username):
         """The games someone played outside Hyperfocus and shows: ``[{id, name, icon, seconds, first_played, last_played}]``
         (``other_games`` of ``GET /hyperfocus/profile/:username``, which also has their Hyperfocus games). No sign-in needed."""

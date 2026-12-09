@@ -132,6 +132,13 @@ export interface Badge { id?: number; name: string; description: string; icon_ur
 export interface ChangelogEntry { id: string; date: string; title: string; markdown: string }
 export interface BadgeLevel { level: number; name: string; description: string; icon_url: string }
 export interface BadgeEvolution { slug: string; family: string; max_level: number; from: BadgeLevel; to: BadgeLevel }
+/** name looks (0.7.0): on profiles, authors, members and user_update. color stays a plain colour (the gradient's first) */
+export interface NameFont { name: string; file: string }
+export interface ColorGradient { angle: number; stops: string[]; locked?: boolean }
+export type NameEffect = 'shimmer' | 'wave' | 'glow' | 'bounce' | 'slide';
+export interface VideoBg { url: string; poster: string | null; locked?: boolean }
+export interface Cosmetics { name_font: NameFont | null; name_effect: NameEffect | null; color_gradient: ColorGradient | null; video_bg: VideoBg | null; pro: boolean }
+export interface CosmeticsCatalog { fonts: { id: string; name: string; file: string; scale: number; weight: number }[]; effects: NameEffect[]; gradient: { max_stops: number; pro: boolean }; video_bg: { pro: boolean; max_seconds: number; max_upload_bytes: number; max_height: number } }
 /** a game played outside Hyperfocus; seconds is the time played */
 export interface PlayedGame { id: string; name: string; icon: string | null; seconds: number; first_played: any; last_played: any; hidden?: boolean }
 export interface HomeserverOptions { accessToken?: string | null; refreshToken?: string | null; botToken?: string | null; clientId?: string; onTokens?: (tokens: HomeserverTokens) => void; allowInsecure?: boolean; timeout?: number; fetch?: typeof fetch; discovery?: any }
@@ -423,6 +430,19 @@ export class Client {
   save_played_games(on?: boolean): Promise<any>;
   /** the games someone shows, no sign-in needed */
   games_of(username: string): Promise<PlayedGame[]>;
+  /** the fonts, animations and limits there are (no sign-in) */
+  cosmetics_catalog(): Promise<CosmeticsCatalog>;
+  /** your name look; without Pro the gradient and video come with locked: true */
+  my_cosmetics(): Promise<Cosmetics>;
+  /** any of name_font (a catalog name), name_effect, color_gradient ({ angle, stops }, Pro); null clears */
+  set_cosmetics(changes: { name_font?: string | null; name_effect?: NameEffect | null; color_gradient?: { angle?: number; stops: string[] } | null }): Promise<Cosmetics & { success: true }>;
+  set_name_font(name: string | null): Promise<Cosmetics & { success: true }>;
+  set_name_effect(effect: NameEffect | null): Promise<Cosmetics & { success: true }>;
+  /** Pro: 2 to 5 #rrggbb; null = a solid colour again */
+  set_color_gradient(stops: string[] | null, angle?: number): Promise<Cosmetics & { success: true }>;
+  /** Pro: a video or GIF (60 MB); kept as 15 s, 720p, no sound. A Blob/File or [filename, bytes, mime] */
+  upload_video_bg(file: Blob | [string, Uint8Array | ArrayBuffer | string, string?]): Promise<{ success: true; url: string; poster: string | null; bytes: number }>;
+  remove_video_bg(): Promise<{ success: true }>;
   /** what Ember's What's new popup would show you: changelog entries not seen yet (newest first) and badges that evolved */
   whats_new(): Promise<{ entries: ChangelogEntry[]; evolutions: BadgeEvolution[] }>;
   /** close it: these entries (default: all of whats_new() now) are seen on every device, badges at their level */

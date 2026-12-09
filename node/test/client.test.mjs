@@ -449,6 +449,33 @@ test('whats new and evolving badges', async () => {
   assert.equal(f.calls.at(-1).path, '/account/whats-new/seen');
 });
 
+test('name looks and video backgrounds', async () => {
+  const f = fakeFetch({
+    'GET /account/cosmetics/catalog': [200, { fonts: [{ id: 'pacifico', name: 'Pacifico' }], effects: ['shimmer'] }],
+    'GET /account/cosmetics': [200, { name_font: null, pro: true }],
+    'PATCH /account/cosmetics': [200, { success: true }],
+    'POST /media/video-bg': [200, { success: true, url: 'u' }],
+    'DELETE /media/video-bg': [200, { success: true }],
+  });
+  const nk = new Client('T', { baseUrl: 'http://nk.test', allowInsecure: true, fetch: f });
+  assert.equal((await nk.cosmetics_catalog()).fonts[0].name, 'Pacifico');
+  assert.equal(f.calls.at(-1).auth, null);
+  assert.equal((await nk.my_cosmetics()).pro, true);
+  await nk.set_name_font('Pacifico');
+  assert.deepEqual(f.calls.at(-1).body, { name_font: 'Pacifico' });
+  await nk.set_name_effect(null);
+  assert.deepEqual(f.calls.at(-1).body, { name_effect: null });
+  await nk.set_color_gradient(['#000000', '#ffffff'], 45);
+  assert.deepEqual(f.calls.at(-1).body, { color_gradient: { angle: 45, stops: ['#000000', '#ffffff'] } });
+  await nk.set_color_gradient(null);
+  assert.deepEqual(f.calls.at(-1).body, { color_gradient: null });
+  assert.throws(() => nk.set_cosmetics({ banner: 'x' }), TypeError);
+  assert.equal((await nk.upload_video_bg(['a.mp4', new Uint8Array([1]), 'video/mp4'])).url, 'u');
+  assert.equal(f.calls.at(-1).path, '/media/video-bg');
+  await nk.remove_video_bg();
+  assert.equal(f.calls.at(-1).method, 'DELETE');
+});
+
 test('social api on Homeserver and Client, admin and account routes', async () => {
   for (const make of [f => new Homeserver('http://hs.test', { accessToken: 'T', allowInsecure: true, fetch: f }), f => new Client('T', { baseUrl: 'http://hs.test', allowInsecure: true, fetch: f })]) {
     const f = fakeFetch({});

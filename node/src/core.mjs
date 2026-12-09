@@ -165,6 +165,21 @@ export class Client {
   }
   async badges_of(username) { return (await this.request('GET', `/badges/user/${encodeURIComponent(username)}`))?.badges || []; }
   async badge_levels() { return (await this.request('GET', '/badges/all', { auth: false }))?.badges || []; }
+  // name looks + video backgrounds (0.7.0)
+  /** fonts [{ id, name, file, scale, weight }], effects, gradient + video_bg limits. No sign-in needed */
+  cosmetics_catalog() { return this.request('GET', '/account/cosmetics/catalog', { auth: false }); }
+  /** yours: { name_font, name_effect, color_gradient, video_bg, pro }; without Pro the gradient / video carry locked: true */
+  my_cosmetics() { return this.request('GET', '/account/cosmetics'); }
+  set_cosmetics(changes = {}) {
+    const bad = Object.keys(changes).filter(k => !['name_font', 'name_effect', 'color_gradient'].includes(k));
+    if (bad.length) throw new TypeError(`unknown cosmetics: ${bad.join(', ')}`);
+    return this.request('PATCH', '/account/cosmetics', { json: changes });
+  }
+  set_name_font(name) { return this.set_cosmetics({ name_font: name ?? null }); }
+  set_name_effect(effect) { return this.set_cosmetics({ name_effect: effect ?? null }); }
+  set_color_gradient(stops, angle = 90) { return this.set_cosmetics({ color_gradient: stops == null ? null : { angle, stops: [...stops] } }); }
+  upload_video_bg(file) { return this.request('POST', '/media/video-bg', { files: { file } }); }
+  remove_video_bg() { return this.request('DELETE', '/media/video-bg'); }
   async games_of(username) { return (await this.request('GET', `/hyperfocus/profile/${encodeURIComponent(username)}`, { auth: false })).other_games || []; }
   // clone locks (0.1.6): Lock my emojis and stickers, and may a picture be copied?
   lock_my_emojis(on = true) { return this.request('PATCH', '/chat/settings', { json: { lock_emojis: !!on } }); }

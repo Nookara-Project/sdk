@@ -462,6 +462,18 @@ class Endpoints:
         """POST /account/whats-new/seen. See the API reference for scopes and payloads."""
         return self.call('post_account_whats_new_seen', query=query, json=json, data=data, files=files, raw=raw)
 
+    def get_account_cosmetics_catalog(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """GET /account/cosmetics/catalog. See the API reference for scopes and payloads."""
+        return self.call('get_account_cosmetics_catalog', query=query, json=json, data=data, files=files, raw=raw)
+
+    def get_account_cosmetics(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """GET /account/cosmetics. See the API reference for scopes and payloads."""
+        return self.call('get_account_cosmetics', query=query, json=json, data=data, files=files, raw=raw)
+
+    def patch_account_cosmetics(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """PATCH /account/cosmetics. See the API reference for scopes and payloads."""
+        return self.call('patch_account_cosmetics', query=query, json=json, data=data, files=files, raw=raw)
+
     def get_account_search(self, *, query=None, json=None, data=None, files=None, raw=False):
         """GET /account/search. See the API reference for scopes and payloads."""
         return self.call('get_account_search', query=query, json=json, data=data, files=files, raw=raw)
@@ -1617,6 +1629,14 @@ class Endpoints:
     def delete_media_banner(self, *, query=None, json=None, data=None, files=None, raw=False):
         """DELETE /media/banner. See the API reference for scopes and payloads."""
         return self.call('delete_media_banner', query=query, json=json, data=data, files=files, raw=raw)
+
+    def post_media_video_bg(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """POST /media/video-bg. See the API reference for scopes and payloads."""
+        return self.call('post_media_video_bg', query=query, json=json, data=data, files=files, raw=raw)
+
+    def delete_media_video_bg(self, *, query=None, json=None, data=None, files=None, raw=False):
+        """DELETE /media/video-bg. See the API reference for scopes and payloads."""
+        return self.call('delete_media_video_bg', query=query, json=json, data=data, files=files, raw=raw)
 
     def post_media_image(self, *, query=None, json=None, data=None, files=None, raw=False):
         """POST /media/image. See the API reference for scopes and payloads."""

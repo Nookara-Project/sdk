@@ -753,6 +753,17 @@ input has a strict JSON Schema and not every privileged operation is tested live
 server remains authoritative. Internal bridge/payment integration credentials and
 deployment callbacks are not public client APIs.
 
+## Changes in 0.15.0
+
+- Name looks. Everyone can pick a username font (24, `name_font: {name, file}`, the file on cdn.nookara.cc) and a hover
+  animation (`name_effect`: `shimmer`, `wave`, `glow`, `bounce`, `slide`). Nookara Pro adds a gradient accent
+  (`color_gradient: {angle, stops}`; `color` stays a plain colour, the gradient's first) and a video background
+  (`video_bg: {url, poster}`, on full profiles). They come on profiles, message authors, members and `user_update`.
+  Without Pro the gradient and video are not sent to anyone; `my_cosmetics()` still has them with `locked: True`.
+- `cosmetics_catalog()`, `my_cosmetics()`, `set_cosmetics(**changes)`, `set_name_font(name)`, `set_name_effect(effect)`,
+  `set_color_gradient(stops, angle=90)`, `upload_video_bg(file)`, `remove_video_bg()`. Routes:
+  `GET /account/cosmetics/catalog`, `GET`/`PATCH /account/cosmetics`, `POST`/`DELETE /media/video-bg`.
+
 ## Changes in 0.14.0
 
 - Evolving badges. Account age, Pro streak and credits are now one badge each whose level, name and icon change over

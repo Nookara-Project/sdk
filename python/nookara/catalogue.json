@@ -2816,6 +2816,69 @@
       "legacy": false
     },
     {
+      "operationId": "get_account_cosmetics_catalog",
+      "group": "account",
+      "method": "GET",
+      "path": "/account/cosmetics/catalog",
+      "auth": "none",
+      "scopes": [],
+      "params": [],
+      "query": [],
+      "body": [],
+      "files": [],
+      "errors": [],
+      "notes": "The username fonts ({id, name, file, scale, weight}: 24, all under the SIL Open Font License, on cdn.nookara.cc), the hover animations (shimmer, wave, glow, bounce, slide), and the limits of gradients (2 to 5 colours, Pro) and video backgrounds (Pro, 15 s, 720p, 60 MB upload).",
+      "staffOnly": false,
+      "captcha": false,
+      "legacy": false
+    },
+    {
+      "operationId": "get_account_cosmetics",
+      "group": "account",
+      "method": "GET",
+      "path": "/account/cosmetics",
+      "auth": "bearer",
+      "scopes": [],
+      "params": [],
+      "query": [],
+      "body": [],
+      "files": [],
+      "errors": [],
+      "notes": "Your name look: {name_font: {name, file} | null, name_effect, color_gradient: {angle, stops} | null, video_bg: {url, poster} | null, pro}. Without Pro the gradient and video come with locked: true (nobody else sees them until you resubscribe).",
+      "staffOnly": false,
+      "captcha": false,
+      "legacy": false
+    },
+    {
+      "operationId": "patch_account_cosmetics",
+      "group": "account",
+      "method": "PATCH",
+      "path": "/account/cosmetics",
+      "auth": "bearer",
+      "scopes": [
+        "ACCOUNT_WRITE"
+      ],
+      "params": [],
+      "query": [],
+      "body": [
+        "name_font",
+        "name_effect",
+        "color_gradient"
+      ],
+      "files": [],
+      "errors": [
+        "unknown_font",
+        "unknown_effect",
+        "invalid_gradient",
+        "pro_only",
+        "no_fields"
+      ],
+      "notes": "Set any of them; null clears. name_font: a font name from the catalog. color_gradient: {angle, stops: ['#rrggbb', ...]} (Pro); `color` becomes its first colour. The same keys also work in PATCH /account/update.",
+      "staffOnly": false,
+      "captcha": false,
+      "legacy": false
+    },
+    {
       "operationId": "get_account_search",
       "group": "account",
       "method": "GET",
@@ -10556,6 +10619,54 @@
       "files": [],
       "errors": [],
       "notes": "",
+      "staffOnly": false,
+      "captcha": false,
+      "legacy": false
+    },
+    {
+      "operationId": "post_media_video_bg",
+      "group": "media",
+      "method": "POST",
+      "path": "/media/video-bg",
+      "auth": "bearer",
+      "scopes": [
+        "ACCOUNT_WRITE"
+      ],
+      "params": [],
+      "query": [],
+      "body": [],
+      "files": [
+        "file"
+      ],
+      "errors": [
+        "pro_only",
+        "no_file",
+        "unsupported_type",
+        "bad_video",
+        "file_too_large",
+        "busy",
+        "upload_suspended"
+      ],
+      "notes": "Nookara Pro: a video or GIF (60 MB at most). The server keeps the first 15 seconds, up to 720p, about 1 Mbit/s, without sound, plus a poster frame, both on cdn.nookara.cc, and plays it muted behind your profile. -> {success, url, poster, bytes}",
+      "staffOnly": false,
+      "captcha": false,
+      "legacy": false
+    },
+    {
+      "operationId": "delete_media_video_bg",
+      "group": "media",
+      "method": "DELETE",
+      "path": "/media/video-bg",
+      "auth": "bearer",
+      "scopes": [
+        "ACCOUNT_WRITE"
+      ],
+      "params": [],
+      "query": [],
+      "body": [],
+      "files": [],
+      "errors": [],
+      "notes": "Takes your video background off (works without Pro too).",
       "staffOnly": false,
       "captcha": false,
       "legacy": false

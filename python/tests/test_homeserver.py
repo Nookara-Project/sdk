@@ -281,6 +281,30 @@ class ProfileFieldTests(Base):
         self.assertEqual(nk.badges_of('nat')[0]['level'], 6)
         self.assertEqual(nk.badge_levels()[0]['slug'], 'account_age')
 
+    def test_name_looks(self):
+        nk = Client('T', base_url=self.url, allow_insecure=True)
+        Handler.responses = {
+            ('GET', '/account/cosmetics/catalog'): (200, {'fonts': [{'id': 'pacifico', 'name': 'Pacifico'}], 'effects': ['wave']}),
+            ('GET', '/account/cosmetics'): (200, {'name_font': None, 'pro': True}),
+            ('PATCH', '/account/cosmetics'): (200, {'success': True}),
+            ('POST', '/media/video-bg'): (200, {'success': True, 'url': 'u'}),
+            ('DELETE', '/media/video-bg'): (200, {'success': True}),
+        }
+        self.assertEqual(nk.cosmetics_catalog()['fonts'][0]['name'], 'Pacifico')
+        self.assertTrue(nk.my_cosmetics()['pro'])
+        nk.set_name_font('Pacifico')
+        self.assertEqual(json.loads(Handler.seen[-1][3]), {'name_font': 'Pacifico'})
+        nk.set_color_gradient(['#000000', '#ffffff'], angle=45)
+        self.assertEqual(json.loads(Handler.seen[-1][3]), {'color_gradient': {'angle': 45, 'stops': ['#000000', '#ffffff']}})
+        nk.set_name_effect(None)
+        self.assertEqual(json.loads(Handler.seen[-1][3]), {'name_effect': None})
+        with self.assertRaises(TypeError):
+            nk.set_cosmetics(banner='x')
+        self.assertEqual(nk.upload_video_bg(('a.mp4', b'1', 'video/mp4'))['url'], 'u')
+        self.assertEqual(Handler.seen[-1][:2], ('POST', '/media/video-bg'))
+        nk.remove_video_bg()
+        self.assertEqual(Handler.seen[-1][:2], ('DELETE', '/media/video-bg'))
+
     def test_played_games(self):
         nk = Client('T', base_url=self.url, allow_insecure=True)
         Handler.responses = {('GET', '/hyperfocus/profile/nat'): (200, {'other_games': [{'id': 'x', 'seconds': 60}]})}
