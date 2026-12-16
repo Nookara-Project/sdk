@@ -253,6 +253,31 @@ export async function startAppLinkLogin(appId, link, { baseUrl = BASE_URL, allow
   };
 }
 
+// ── device code sign-in: a program with no browser shows a short code, the person approves it at nookara.cc/device ──
+export async function deviceSignIn({ appId, deviceName = null, onCode = null, timeout = null, signal = null, baseUrl = BASE_URL, allowInsecure = false, fetch: fetchFn = null, sleep = ms => new Promise(r => setTimeout(r, ms)) } = {}) {
+  if (!/^app_[0-9a-f]{20}$/.test(String(appId))) throw new TypeError('Use the app ID from My Account > Apps');
+  const client = new Client(null, { baseUrl, allowInsecure, fetch: fetchFn });
+  const start = await client.request('POST', '/auth/device/code', { auth: false, json: { app_id: appId, ...(deviceName ? { device_name: String(deviceName).slice(0, 60) } : {}) } });
+  const { device_code, user_code, verification_uri, verification_uri_complete, expires_in, interval: first } = start;
+  const shown = { user_code, verification_uri, verification_uri_complete, expires_in, interval: first };
+  if (onCode) await onCode(shown); else console.log(`Open ${verification_uri} and enter the code ${user_code}`);
+  let interval = Math.max(1, Number(first) || 5);
+  const deadline = Date.now() + Math.min(timeout != null ? timeout * 1000 : Infinity, (Number(expires_in) || 600) * 1000);
+  for (;;) {
+    if (signal?.aborted) throw new Error('Device sign-in was cancelled');
+    if (Date.now() >= deadline) throw new Error('Nookara device sign-in was not approved in time');
+    await sleep(interval * 1000);
+    try {
+      const r = await client.request('POST', '/auth/device/token', { auth: false, json: { device_code } });
+      return { token: r.token, scopes: r.scopes };
+    } catch (e) {
+      if (e instanceof APIError && e.error === 'authorization_pending') continue;
+      if (e instanceof APIError && e.error === 'slow_down') { interval += 5; continue; }
+      throw e;
+    }
+  }
+}
+
 /** the name to show for a person: display_name when they have one, else username (profiles, /account/me's account, Ember members) */
 export const shown_name = user => String(user?.display_name || '').trim() || user?.username || '';
 // the code of a Nookara Pro gift, from https://nookara.cc/gift/<code>, https://ember.nookara.cc/gift/<code>, .../#/gift/<code> or the bare code

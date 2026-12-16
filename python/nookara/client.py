@@ -1148,6 +1148,46 @@ def start_app_link_login(app_id, link, *, base_url=BASE_URL, allow_insecure=Fals
     return AppLinkLogin(client, app_id, link, code, state, verifier, url)
 
 
+def device_sign_in(app_id, *, device_name=None, on_code=None, timeout=None, base_url=BASE_URL, allow_insecure=False, sleep=time.sleep):
+    """Sign in a program that has no browser (a command line on a server) with a short code. Returns ``(token, scopes)``.
+
+    The person types the code at ``verification_uri`` (https://nookara.cc/device) on any device, where they see the App's
+    normal permission screen with ``device_name`` on it. ``on_code`` is called once with the code to show:
+    ``{"user_code": "ABCD-EFGH", "verification_uri": ..., "verification_uri_complete": ..., "expires_in": 600, "interval": 5}``;
+    without it the code is printed. This polls until the person approves, and raises ``APIError`` with ``error`` set to
+    ``access_denied`` (they pressed Deny), ``expired_token`` (10 minutes passed) or ``invalid_client`` (not an App), or
+    ``TimeoutError`` after ``timeout`` seconds. The token works with no Origin, like a desktop sign-in. Keep it as private as a password.
+    """
+    if not re.fullmatch(r"app_[0-9a-f]{20}", str(app_id)):
+        raise ValueError("Use the app ID from My Account > Apps")
+    client = Client(base_url=base_url, allow_insecure=allow_insecure)
+    body = {"app_id": app_id}
+    if device_name:
+        body["device_name"] = str(device_name)[:60]
+    start = client.request("POST", "/auth/device/code", json=body, auth=False)
+    shown = {k: start[k] for k in ("user_code", "verification_uri", "verification_uri_complete", "expires_in", "interval") if k in start}
+    if on_code:
+        on_code(shown)
+    else:
+        print("Open %s and enter the code %s" % (shown["verification_uri"], shown["user_code"]))
+    interval = max(1, int(start.get("interval") or 5))
+    deadline = time.monotonic() + min(timeout if timeout is not None else 1e9, int(start.get("expires_in") or 600))
+    while True:
+        if time.monotonic() >= deadline:
+            raise TimeoutError("Nookara device sign-in was not approved in time")
+        sleep(interval)
+        try:
+            result = client.request("POST", "/auth/device/token", json={"device_code": start["device_code"]}, auth=False)
+        except APIError as e:
+            if e.error == "authorization_pending":
+                continue
+            if e.error == "slow_down":
+                interval += 5
+                continue
+            raise
+        return result["token"], result.get("scopes")
+
+
 def login_app(app_id, *, port=0, timeout=300, on_url=None, base_url=BASE_URL, allow_insecure=False):
     """Sign in through a registered app (My Account > Apps). Returns ``(token, origin)``. Never asks for a password.
 

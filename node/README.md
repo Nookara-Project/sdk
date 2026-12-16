@@ -217,6 +217,20 @@ The Python SDK also has sign-in helpers, the full user websocket and the bot gat
 
 Guide: https://nookara.cc/guides/node-sdk. Every route: https://nookara.cc/guides/velora-api
 
+## Changes in 0.10.0
+
+- `deviceSignIn({ appId, deviceName, onCode })` signs in a program that has no browser (a command line on a server) with a short code. It asks for a code, calls `onCode({ user_code, verification_uri, verification_uri_complete, expires_in, interval })` (without `onCode` it prints one), then polls until the person types the code at `https://nookara.cc/device` and approves. They see your App's normal permission screen with `deviceName` on it. It returns `{ token, scopes }`, and rejects with an `APIError` whose `error` is `access_denied` (they pressed Deny), `expired_token` (10 minutes) or `invalid_client` (not an App). The token works with no Origin, so `new Client(token)` is enough. Routes: `POST /auth/device/code`, `POST /auth/device/token`.
+
+```js
+import { deviceSignIn, Client } from 'nookara';
+
+const { token } = await deviceSignIn({
+  appId: 'app_...', deviceName: 'my-vps (Linux)',
+  onCode: c => console.log(`Open ${c.verification_uri} and enter ${c.user_code}`),
+});
+const me = new Client(token);
+```
+
 ## Changes in 0.9.0
 
 - Ember server tags: `Homeserver.set_server_tag(sid, tag)` (Manage server, 1-6 letters / digits, needs a server icon, `null` removes it) and `Homeserver.wear_server_tag(sid)` (a member with a Nookara account shows it on their profile; leaving takes it off). Profiles, authors and `user_update` carry `server_tag: { id, sid, home, home_url, tag, icon_url }`. `Client.my_server_tag()`, `Client.clear_server_tag()`, `Client.server_tag_info(id)` (no sign-in): the card a tag opens, with `invite_url` only when anyone may join.

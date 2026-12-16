@@ -753,6 +753,18 @@ input has a strict JSON Schema and not every privileged operation is tested live
 server remains authoritative. Internal bridge/payment integration credentials and
 deployment callbacks are not public client APIs.
 
+## Changes in 0.18.0
+
+- `nookara.device_sign_in(app_id, device_name=..., on_code=...)` signs in a program that has no browser (a command line on a server) with a short code. It calls `on_code({"user_code": "ABCD-EFGH", "verification_uri": ..., ...})` (without it, it prints one) and polls until the person types the code at `https://nookara.cc/device` and approves; they see your App's normal permission screen with the device name on it. It returns `(token, scopes)` and raises `APIError` with `error` `access_denied`, `expired_token` or `invalid_client`, or `TimeoutError` if you pass `timeout=` seconds. The token works with no Origin. Routes: `POST /auth/device/code`, `POST /auth/device/token`.
+
+```python
+import nookara
+
+token, scopes = nookara.device_sign_in("app_...", device_name="my-vps (Linux)",
+                                       on_code=lambda c: print("Open", c["verification_uri"], "and enter", c["user_code"]))
+me = nookara.Client(token)
+```
+
 ## Changes in 0.17.0
 
 - Ember server tags. A server can pick 1 to 6 letters or digits (`Homeserver.set_server_tag(tag, sid)`, Manage server, needs

@@ -3,11 +3,12 @@ import assert from 'node:assert';
 import http from 'node:http';
 import { createRequire } from 'node:module';
 import { createHash, createPublicKey, verify } from 'node:crypto';
-import { EmberPlugin, PluginError, ActivitySocket, startAppLinkLogin, shown_name, gift_code, personal_sticker_text, parse_personal_sticker, Client, APIError, ScopeError, TransportError, ROUTES, SCOPES, scope_mask, scope_names, has_scope, VERSION, ember_permission_mask, ember_permission_names, has_ember_permission, EMBER_PERMISSIONS, EMBER_ALL_PERMISSIONS, mention, channel_mention, role_mention, parse_mentions, mentions_user, plain_text, message_link, parse_message_link, Homeserver, nookara_id, is_nookara_account, parse_address, format_address, invite_link, parse_invite_link, pkce_pair, EMBER_EVERYONE_DEFAULT, EMBER_MEMBER_DEFAULT, CHANNEL_PERMISSION_NAMES, ROLE_PERMISSION_NAMES, channel_permission_names, role_permission_names, permission_bits, base_permissions, channel_permissions, can_view_channel, effective_channel_permissions, EMBER_PERMISSION_EVENTS, EMBER_PERMISSION_ERRORS, is_earlier_reply } from '../dist/index.mjs';
+import { EmberPlugin, PluginError, ActivitySocket, startAppLinkLogin, deviceSignIn, shown_name, gift_code, personal_sticker_text, parse_personal_sticker, Client, APIError, ScopeError, TransportError, ROUTES, SCOPES, scope_mask, scope_names, has_scope, VERSION, ember_permission_mask, ember_permission_names, has_ember_permission, EMBER_PERMISSIONS, EMBER_ALL_PERMISSIONS, mention, channel_mention, role_mention, parse_mentions, mentions_user, plain_text, message_link, parse_message_link, Homeserver, nookara_id, is_nookara_account, parse_address, format_address, invite_link, parse_invite_link, pkce_pair, EMBER_EVERYONE_DEFAULT, EMBER_MEMBER_DEFAULT, CHANNEL_PERMISSION_NAMES, ROLE_PERMISSION_NAMES, channel_permission_names, role_permission_names, permission_bits, base_permissions, channel_permissions, can_view_channel, effective_channel_permissions, EMBER_PERMISSION_EVENTS, EMBER_PERMISSION_ERRORS, is_earlier_reply } from '../dist/index.mjs';
 
 let server, base, last;
 const STK = { sid: 's0123456789', name: 'wave', animated: false, url: 'https://nookara.cc/uploads/stickers/s0123456789.png', send: 'https://nookara.cc/uploads/stickers/s0123456789.png#wave', created_at: 1 };
 const pkce = {};
+const deviceCalls = {};
 const require_hash = v => createHash('sha256').update(String(v)).digest('base64url');
 before(async () => {
   server = http.createServer((req, res) => {
@@ -23,6 +24,8 @@ before(async () => {
       if (req.url.startsWith('/text')) { res.writeHead(200, { 'content-type': 'text/plain' }); return res.end('hi'); }
       if (req.url.startsWith('/empty')) { res.writeHead(204); return res.end(); }
       if (req.url === '/auth/ext-code') return send(200, { code: 'c0de' });
+      if (req.url === '/auth/device/code') return send(200, { device_code: 'dev-secret', user_code: 'ABCD-EFGH', verification_uri: 'https://nookara.cc/device', verification_uri_complete: 'https://nookara.cc/device?code=ABCD-EFGH', expires_in: 600, interval: 5 });
+      if (req.url === '/auth/device/token') { const n = (deviceCalls.n = (deviceCalls.n || 0) + 1); const sc = deviceCalls.script; return sc[n - 1].status === 200 ? send(200, { token: 'devtok', scopes: 21 }) : send(400, { error: sc[n - 1].error }); }
       if (req.url.startsWith('/chat/clone-check')) return send(200, { locked: req.url.includes(createHash('sha256').update('locked').digest('hex')), auth: req.headers.authorization || null });
       if (req.url === '/chat/personal-emojis') return send(200, req.method === 'GET' ? { emojis: [], max: 25, pro_max: 100 } : { emoji: { eid: 'e0123456789', name: 'wave' } });
       if (req.url === '/chat/personal-stickers') return send(200, req.method === 'GET' ? { stickers: [STK], max: 10, pro_max: 50 } : { sticker: STK });
@@ -767,4 +770,23 @@ test('ActivitySocket: a status with controls, presses answered, put back after a
   assert.deepEqual(sent.slice(-2).map(x => x.type), ['auth_token', 'set_rich_presence']);
   s.clear(); assert.equal(sent.at(-1).type, 'clear_rich_presence');
   s.close(); await new Promise(r => setTimeout(r, 10)); assert.equal(socks.length, 2);
+});
+test('deviceSignIn: shows the code, waits through pending and slow_down, returns the token', async () => {
+  deviceCalls.n = 0; deviceCalls.script = [{ error: 'authorization_pending' }, { error: 'slow_down' }, { status: 200 }];
+  const waits = []; let shown;
+  const r = await deviceSignIn({ appId: 'app_' + 'a'.repeat(20), deviceName: 'my-vps (Linux)', onCode: c => { shown = c; }, baseUrl: base, allowInsecure: true, sleep: ms => { waits.push(ms); return Promise.resolve(); } });
+  assert.deepEqual(r, { token: 'devtok', scopes: 21 });
+  assert.equal(shown.user_code, 'ABCD-EFGH');
+  assert.equal(shown.device_code, undefined);
+  assert.deepEqual(waits, [5000, 5000, 10000]);
+  assert.equal(last.headers.authorization, undefined);
+  assert.equal(JSON.parse(last.body).device_code, 'dev-secret');
+});
+
+test('deviceSignIn: a denied or expired sign-in rejects with the error, a bad app id never calls out', async () => {
+  for (const error of ['access_denied', 'expired_token']) {
+    deviceCalls.n = 0; deviceCalls.script = [{ error }];
+    await assert.rejects(deviceSignIn({ appId: 'app_' + 'a'.repeat(20), onCode: () => {}, baseUrl: base, allowInsecure: true, sleep: () => Promise.resolve() }), e => e instanceof APIError && e.error === error);
+  }
+  await assert.rejects(deviceSignIn({ appId: 'nope' }), TypeError);
 });
